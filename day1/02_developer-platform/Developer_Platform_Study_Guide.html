@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Developer Platform Build-Along — Solved, Step by Step</title>
+<style>
+  :root{
+    --bg:#faf9f6; --card:#ffffff; --ink:#1f1e1c; --muted:#5f5b53; --line:#e4e0d8;
+    --accent:#b4532a; --accent-soft:#f6e9e2; --ok:#2f7d4f; --ok-soft:#e5f3ea;
+    --warn:#9a6a00; --warn-soft:#fbf1d9; --code:#f3f1ec; --info:#2c5d8f; --info-soft:#e6eef7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#191816; --card:#22211e; --ink:#ece9e2; --muted:#a9a397; --line:#3a3833;
+      --accent:#e0845a; --accent-soft:#3a2a22; --ok:#6cc28f; --ok-soft:#1f3328;
+      --warn:#e3b54f; --warn-soft:#3a3120; --code:#2b2a26; --info:#7fb0e0; --info-soft:#1f2b38; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{display:grid;grid-template-columns:260px 1fr;max-width:1200px;margin:0 auto;gap:32px;padding:32px 24px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px}
+  nav h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  nav ol{padding-left:18px;margin:0}
+  nav li{margin:4px 0}
+  nav a{color:var(--ink);text-decoration:none}
+  nav a:hover{color:var(--accent)}
+  main{min-width:0}
+  header.hero{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+  .eyebrow{color:var(--accent);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+  h1{font-size:34px;line-height:1.2;margin:6px 0 10px}
+  h2{font-size:24px;margin:44px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+  h3{font-size:18px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .lead{font-size:18px;color:var(--muted)}
+  code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em;background:var(--code);padding:1px 5px;border-radius:4px}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:13.5px;line-height:1.5}
+  pre code{background:none;padding:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:16px 0}
+  .callout{border-left:4px solid var(--info);background:var(--info-soft);padding:12px 16px;border-radius:6px;margin:16px 0}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .callout.accent{border-color:var(--accent);background:var(--accent-soft)}
+  .callout strong:first-child{display:block;margin-bottom:4px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code)}
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps>li{counter-increment:s;position:relative;padding-left:42px;margin:14px 0}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;
+    background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+  .flow b{color:var(--accent)}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .tag.pending{background:var(--warn-soft);color:var(--warn)}
+  details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:48px;padding-top:16px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#overview">What the exercise is</a></li>
+    <li><a href="#how">How I worked (my method)</a></li>
+    <li><a href="#concepts">Key concepts, for beginners</a></li>
+    <li><a href="#s1">Step 1 · Tool schemas</a></li>
+    <li><a href="#s2">Step 2 · The agentic loop</a></li>
+    <li><a href="#s3">Step 3 · Structured output</a></li>
+    <li><a href="#s4">Step 4 · Adaptive thinking + effort</a></li>
+    <li><a href="#s5">Step 5 · Streaming</a></li>
+    <li><a href="#results">Test results</a></li>
+    <li><a href="#debug">Problems I hit &amp; fixes</a></li>
+    <li><a href="#mistakes">Common beginner mistakes</a></li>
+    <li><a href="#quiz">Check yourself</a></li>
+    <li><a href="#next">Extra credit &amp; next steps</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Partner Basecamp · Day 1 · Exercise 02</div>
+  <h1>Developer Platform Build-Along — solved and explained step by step</h1>
+  <p class="lead">A support-ticket agent for "TechFlow", built directly on the Claude Messages API: tools, an agentic loop, structured JSON output, adaptive thinking with effort control, and streaming. Written for a beginner: every blank is explained, not just filled in.</p>
+  <p><strong>Notebook:</strong> <code>day1/02_developer-platform/Developer_Platform.ipynb</code> · <strong>Model used:</strong> <code>claude-sonnet-5</code> (set by <code>basecamp_setup.py</code>) · <strong>Date:</strong> 2026-12-10</p>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. What the exercise is</h2>
+<p>TechFlow is a fictional B2B SaaS company that receives 500+ support tickets per day. They want Claude to do <em>Tier 1 triage</em> automatically:</p>
+<div class="flow">
+  <span>Read the ticket</span><b>→</b><span>Search the knowledge base</span><b>→</b><span>Decide: resolve or escalate</span><b>→</b><span>Write a resolution</span>
+</div>
+<p>The notebook is a <strong>build-along</strong>: most code is given, and five cells marked <strong>✏️ YOUR TURN</strong> contain blanks (<code>___</code>) or empty functions (<code>pass</code>). Those five cells were the job:</p>
+<table>
+  <tr><th>#</th><th>Cell</th><th>What had to be written</th><th>Concept it teaches</th></tr>
+  <tr><td>1</td><td>Tool schemas</td><td>Descriptions + the <code>status</code> enum for <code>search_kb</code> and <code>resolve_ticket</code></td><td>How Claude "sees" your functions</td></tr>
+  <tr><td>2</td><td><code>run_agent()</code></td><td>4 blanks in the loop</td><td>The agentic loop</td></tr>
+  <tr><td>3</td><td><code>run_agent_structured()</code></td><td><code>output_config</code> and <code>tool_choice</code></td><td>Guaranteed JSON output</td></tr>
+  <tr><td>4</td><td><code>run_agent_thinking()</code></td><td>Whole function</td><td>Adaptive thinking + effort levels</td></tr>
+  <tr><td>5</td><td><code>run_agent_streaming()</code></td><td>Whole function</td><td>Real-time streaming events</td></tr>
+</table>
+<div class="callout">
+  <strong>The mock "backend"</strong>
+  The ticket system and knowledge base are just Python dictionaries (<code>TICKETS</code>, <code>KB_ARTICLES</code>) and three plain Python functions: <code>get_ticket</code>, <code>search_kb</code>, <code>resolve_ticket</code>. <code>execute_tool(name, input)</code> looks a function up by name and calls it. Claude never runs these functions itself. <em>Your code</em> runs them when Claude asks.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="how">2. How I worked: the method, step by step</h2>
+<p>Here is the order I followed. You can reuse this method on any exercise.</p>
+<ol class="steps">
+  <li><strong>Find out which exercise.</strong> The working folder was <code>day1/02_developer-platform</code>. The neighbouring <code>03_prompt-rescue</code> folder already had study guides, so exercise 02 was the one left to do.</li>
+  <li><strong>Read the instructions before touching code.</strong> I read <code>README.md</code>, the repo's <code>AGENTS.md</code> (rules: never print the API key, never <code>pip install</code> by hand, run setup only through <code>basecamp_setup.py</code>), and every cell of the notebook, Markdown included. The Markdown cells explain what each blank should contain.</li>
+  <li><strong>List the work.</strong> I found the 5 "YOUR TURN" cells (table above) and the checkpoints that say what "done" means, e.g. <em>"TKT-1044 → category: feature_request, suggests API workaround"</em>.</li>
+  <li><strong>Check the docs, not my memory.</strong> The Claude API changes over time (e.g. <code>thinking: {"type": "adaptive"}</code> replaced the older <code>budget_tokens</code>). Before writing anything, I checked the reference docs for: adaptive thinking and its <code>display</code> option, <code>output_config</code> (<code>effort</code> and <code>format</code>), <code>tool_choice: none</code>, and the streaming event names.</li>
+  <li><strong>Check the environment.</strong> I confirmed that the <code>.venv</code> exists, that <code>.env</code> <em>contains</em> a key (checking only that it is there, never reading it), which model the setup uses (<code>claude-sonnet-5</code>), and the SDK version (<code>anthropic 2.19.0</code>).</li>
+  <li><strong>Back up, then edit.</strong> I copied the original notebook to a backup, then filled in the five cells with a small script that changes only those cells.</li>
+  <li><strong>Test for real.</strong> I ran all the code cells, in order, against the real API with the project's own Python, and compared the output to each checkpoint.</li>
+  <li><strong>Fix what breaks.</strong> I hit three small problems along the way (see <a href="#debug">section 10</a>). Each one was diagnosed from its error message, not guessed.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="concepts">3. Key concepts, explained simply</h2>
+
+<h3>3.1 A Messages API call</h3>
+<p>You send Claude a list of <strong>messages</strong> (a conversation) and get back a <strong>response</strong>. The response has:</p>
+<ul>
+  <li><code>response.content</code>: a <em>list of blocks</em>, not just text. A block can be <code>text</code>, <code>thinking</code> or <code>tool_use</code>.</li>
+  <li><code>response.stop_reason</code>: <em>why</em> Claude stopped. The two that matter here:
+    <ul>
+      <li><code>"end_turn"</code>: "I'm finished."</li>
+      <li><code>"tool_use"</code>: "I paused because I want you to run a tool for me."</li>
+    </ul>
+  </li>
+</ul>
+<div class="callout accent">
+  <strong>The API has no memory</strong>
+  Every call must include the <em>whole conversation so far</em>. That is why the code keeps a <code>messages</code> list and appends to it on every turn.
+</div>
+
+<h3>3.2 Tools</h3>
+<p>A tool is a <strong>description of a function</strong> (a JSON schema) that you send to Claude. Claude reads the name, the <code>description</code> and the parameter schema, and decides <em>when</em> to ask for the tool and <em>with which arguments</em>. Claude cannot run anything itself: it sends back a <code>tool_use</code> block, and your code runs the real function.</p>
+
+<h3>3.3 The agentic loop</h3>
+<div class="flow">
+  <span>Call Claude</span><b>→</b><span>stop_reason == "tool_use"?</span><b>→ yes →</b><span>Run each requested tool</span><b>→</b><span>Send results back</span><b>→</b><span>Call Claude again</span><b>↺</b>
+</div>
+<div class="flow"><span>… until stop_reason is "end_turn" → done</span></div>
+<p>Claude decides the <em>sequence</em> (look up the ticket, search, resolve). Your code just keeps "turning the crank".</p>
+
+<h3>3.4 Adaptive thinking and effort</h3>
+<ul>
+  <li><code>thinking={"type": "adaptive"}</code>: Claude decides on its own how much to reason before answering.</li>
+  <li><code>output_config={"effort": "low" | "medium" | "high" ...}</code>: tells it roughly <em>how hard</em> to think. Low means fast and cheap for easy tickets. High means deeper reasoning for ambiguous ones.</li>
+  <li><code>"display": "summarized"</code>: makes the thinking blocks contain readable text. On Sonnet 5 the default is <code>"omitted"</code>, which gives empty thinking text, so without it you would "see" nothing.</li>
+</ul>
+
+<h3>3.5 Structured output</h3>
+<p><code>output_config={"format": RESOLUTION_SCHEMA}</code> forces Claude's text reply to be JSON that matches your schema. This is how downstream systems (database, dashboards, escalation router) can trust the shape of the answer.</p>
+
+<h3>3.6 Streaming</h3>
+<p>Instead of waiting 30 s for a finished answer, <code>client.messages.stream()</code> sends small <strong>events</strong> as tokens are generated, so a dashboard can show the agent "thinking live".</p>
+
+<!-- ============================================================ -->
+<h2 id="s1">4. Step 1 · Tool schemas <span class="tag">done</span></h2>
+<p><strong>Task:</strong> fill in the <code>description</code> fields and the <code>status</code> enum. <code>get_ticket</code> was given as the model to copy.</p>
+<pre><code>{
+    "name": "search_kb",
+    "description": "Search the TechFlow support knowledge base for troubleshooting guides, procedures and policies. Use it after reading a ticket, with keywords describing the issue (e.g. 'duplicate charge refund', 'webhook 401 key rotation'). Returns up to 3 matching articles with id, title and content.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string", "description": "Keywords describing the problem, e.g. 'admin account lockout MFA'"}
+        },
+        "required": ["query"]
+    }
+},
+{
+    "name": "resolve_ticket",
+    "description": "Record the final resolution on a support ticket and update its status. Call this only after reading the ticket and searching the knowledge base. Use 'resolved' when the issue is fixed, 'escalated' when it needs Tier 2 / engineering / a manager, and 'pending_customer' when waiting on the customer.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "ticket_id":  {"type": "string", "description": "The ticket ID, e.g. TKT-1042"},
+            "resolution": {"type": "string", "description": "Customer-facing resolution with specific next steps"},
+            "status":     {"type": "string", "enum": ["resolved", "escalated", "pending_customer"],
+                           "description": "New ticket status"}
+        },
+        "required": ["ticket_id", "resolution", "status"]
+    }
+}</code></pre>
+<h3>Why it's written this way</h3>
+<ul>
+  <li><strong>The description is the tool's "instruction manual" for Claude.</strong> A good one says <em>what</em> the tool does, <em>when</em> to use it, <em>what to pass</em> (with an example) and <em>what comes back</em>. <code>"Search knowledge base"</code> is too vague.</li>
+  <li><strong>The keyword hint matters here.</strong> The mock <code>search_kb</code> matches individual words, so telling Claude to send <em>keywords</em> (not a long sentence) gives better matches.</li>
+  <li><strong>An <code>enum</code> limits the choices.</strong> Claude can only pick one of the listed statuses, so downstream code never receives a surprise value like <code>"done"</code>. I picked three states that match the system prompt's process: fixed, escalate, or waiting on the customer.</li>
+  <li><strong>"Call this only after…"</strong> builds the system prompt's rule ("always search the KB before resolving") into the tool itself.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s2">5. Step 2 · The agentic loop <span class="tag">done</span></h2>
+<p><strong>Task:</strong> 4 blanks in <code>run_agent()</code>.</p>
+<pre><code>while response.stop_reason == "tool_use":            # blank 1
+
+    tool_results = []
+    for block in response.content:
+        if block.type == "tool_use":
+            result = execute_tool(block.name, block.input)
+            tool_results.append({
+                "type": "tool_result",
+                "tool_use_id": block.id,                  # blank 2
+                "content": str(result)
+            })
+
+    messages.append({"role": "assistant", "content": response.content})   # blank 3
+    messages.append({"role": "user", "content": tool_results})
+
+    response = client.messages.create(                   # blank 4
+        model=MODEL,
+        max_tokens=32000,
+        system=SYSTEM_PROMPT,
+        tools=tools,
+        thinking={"type": "adaptive"},
+        messages=messages
+    )</code></pre>
+<h3>Each blank, explained</h3>
+<table>
+  <tr><th>Blank</th><th>Answer</th><th>Why</th></tr>
+  <tr><td>1</td><td><code>"tool_use"</code></td><td>This is the <code>stop_reason</code> that means "please run a tool". While it's true, keep looping. When Claude says <code>"end_turn"</code>, the loop ends.</td></tr>
+  <tr><td>2</td><td><code>block.id</code></td><td>Every <code>tool_use</code> block has a unique id (like <code>toolu_01…</code>). The result must carry the same id so Claude knows <em>which</em> request this answer belongs to. Claude can ask for several tools at once.</td></tr>
+  <tr><td>3</td><td><code>response.content</code></td><td>Send back <em>all</em> blocks exactly as received: thinking, text <em>and</em> tool_use. Thinking blocks must be returned unchanged, and the API needs to see the <code>tool_use</code> block that each <code>tool_result</code> answers.</td></tr>
+  <tr><td>4</td><td>Same parameters as the first call</td><td>Same model, system prompt, tools and thinking settings, with the <em>updated</em> <code>messages</code> list.</td></tr>
+</table>
+<div class="callout">
+  <strong>The order of messages always alternates</strong>
+  user (question) → assistant (tool_use) → user (tool_result) → assistant (tool_use) → user (tool_result) → assistant (final text). Tool results go in a <em>user</em> message, because from Claude's point of view they come from "your side".
+</div>
+<p>I also uncommented the test at the bottom of the cell so it runs <code>run_agent("Resolve ticket TKT-1042")</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="s3">6. Step 3 · Structured output <span class="tag">done</span></h2>
+<p><strong>Task:</strong> 2 blanks in the final call of <code>run_agent_structured()</code>.</p>
+<pre><code>final = client.messages.create(
+    model=MODEL,
+    max_tokens=8000,
+    system=SYSTEM_PROMPT,
+    output_config={"format": RESOLUTION_SCHEMA},   # blank 1: force JSON matching the schema
+    tools=tools,                                   # (added) keep the tool list, see below
+    tool_choice={"type": "none"},                  # blank 2: forbid any new tool call
+    thinking={"type": "adaptive"},
+    messages=messages
+)</code></pre>
+<h3>Why this design: two phases</h3>
+<ol>
+  <li><strong>Phase 1, tool loop with no format.</strong> A format constraint applies to <em>all</em> text Claude writes, which would get in the way while it is still working with tools.</li>
+  <li><strong>Phase 2, one final call with the format.</strong> We add a user message ("Provide your structured resolution as JSON."), switch on the schema, and use <code>tool_choice: none</code> so Claude <em>must</em> answer in text (JSON) and can't start another tool call.</li>
+</ol>
+<div class="callout warn">
+  <strong>One extra line I added: <code>tools=tools</code></strong>
+  The exercise's blank didn't include it, but the conversation history already contains <code>tool_use</code> and <code>tool_result</code> blocks, and the API expects the tools to be defined when it sees them. <code>tool_choice: none</code> already blocks new tool calls, so keeping the list is safe and avoids a validation error.
+</div>
+<p><code>get_structured_result()</code> (given) takes the <strong>last</strong> text block and runs <code>json.loads</code> on it. With thinking on, the content can be <code>[thinking, text]</code>, so "last text block" is the safe choice.</p>
+<p>I set the test call to <strong>TKT-1044</strong> to match Checkpoint 1.</p>
+
+<!-- ============================================================ -->
+<h2 id="s4">7. Step 4 · Adaptive thinking + effort control <span class="tag">done</span></h2>
+<p><strong>Task:</strong> write <code>run_agent_thinking(user_message, effort)</code> from scratch, following 4 comment steps.</p>
+<pre><code>def run_agent_thinking(user_message: str, effort: str = "high") -> dict:
+    """Run agent with effort-controlled adaptive thinking."""
+    # "display": "summarized" -> thinking blocks carry readable text
+    # (on Sonnet 5 the default is "omitted", which gives empty thinking text)
+    thinking = {"type": "adaptive", "display": "summarized"}
+    messages = [{"role": "user", "content": user_message}]
+
+    def show(response):
+        """Print the thinking and tool calls found in one response."""
+        for block in response.content:
+            if block.type == "thinking" and block.thinking.strip():
+                print(f"  [thinking] {block.thinking.strip()}\n")
+            elif block.type == "tool_use":
+                print(f"  [tool] {block.name}({json.dumps(block.input)})")
+
+    # Step 1: first call of the tool loop
+    response = client.messages.create(
+        model=MODEL, max_tokens=32000, system=SYSTEM_PROMPT, tools=tools,
+        thinking=thinking, output_config={"effort": effort}, messages=messages,
+    )
+    show(response)
+
+    # Step 2: keep looping while Claude asks for tools
+    while response.stop_reason == "tool_use":
+        tool_results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                result = execute_tool(block.name, block.input)
+                tool_results.append({"type": "tool_result", "tool_use_id": block.id, "content": str(result)})
+        messages.append({"role": "assistant", "content": response.content})
+        messages.append({"role": "user", "content": tool_results})
+        response = client.messages.create(
+            model=MODEL, max_tokens=32000, system=SYSTEM_PROMPT, tools=tools,
+            thinking=thinking, output_config={"effort": effort}, messages=messages,
+        )
+        show(response)
+
+    # Step 3: final structured call (keep the conversation, add the JSON request)
+    messages.append({"role": "assistant", "content": response.content})
+    messages.append({"role": "user", "content": "Provide your structured resolution as JSON."})
+    final = client.messages.create(
+        model=MODEL, max_tokens=8000, system=SYSTEM_PROMPT, tools=tools,
+        tool_choice={"type": "none"},
+        thinking=thinking,
+        output_config={"effort": effort, "format": RESOLUTION_SCHEMA},
+        messages=messages,
+    )
+
+    # Step 4: parse the JSON
+    return get_structured_result(final)</code></pre>
+<h3>What's new compared with Step 3</h3>
+<ul>
+  <li><strong><code>output_config={"effort": effort}</code></strong> on <em>every</em> call, so the whole run uses one effort level. In the final call, <code>effort</code> and <code>format</code> sit <em>together</em> in the same <code>output_config</code> dict.</li>
+  <li><strong><code>display: "summarized"</code></strong>, without which the printed thinking would be empty on this model.</li>
+  <li><strong><code>show()</code></strong>, a small helper so you can <em>audit</em> the agent: you see what it searched for and why it decided to escalate. That is exactly what TechFlow's support lead asked for.</li>
+  <li><strong>I append Claude's last answer before asking for JSON.</strong> That keeps the conversation complete and alternating (… assistant final text → user "give me JSON").</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="s5">8. Step 5 · Streaming <span class="tag">done</span></h2>
+<p><strong>Task:</strong> write <code>run_agent_streaming()</code>: same logic as Step 4, but with <code>stream()</code> and live printing.</p>
+<p>I split it into two functions so it stays readable: <code>stream_one_turn()</code> does <em>one</em> streamed API call, and <code>run_agent_streaming()</code> runs the loop.</p>
+<pre><code>def stream_one_turn(**params):
+    """Make ONE streamed API call, print events live, return the complete Message."""
+    with client.messages.stream(**params) as stream:
+        for event in stream:
+            if event.type == "content_block_start":
+                kind = event.content_block.type
+                if kind == "thinking":
+                    print("\n[thinking] ", end="", flush=True)
+                elif kind == "tool_use":
+                    print(f"\n[tool call] {event.content_block.name} ", end="", flush=True)
+                elif kind == "text":
+                    print("\n[response] ", end="", flush=True)
+            elif event.type == "content_block_delta":
+                if event.delta.type == "thinking_delta":
+                    print(event.delta.thinking, end="", flush=True)
+                elif event.delta.type == "text_delta":
+                    print(event.delta.text, end="", flush=True)
+                elif event.delta.type == "input_json_delta":
+                    print(event.delta.partial_json, end="", flush=True)
+        # After the events are consumed, the SDK hands back the full assembled message
+        return stream.get_final_message()
+
+
+def run_agent_streaming(user_message: str, effort: str = "high") -> dict:
+    """Run agent with streaming output."""
+    thinking = {"type": "adaptive", "display": "summarized"}
+    messages = [{"role": "user", "content": user_message}]
+    common = dict(model=MODEL, max_tokens=32000, system=SYSTEM_PROMPT, tools=tools, thinking=thinking)
+
+    # Tool loop: effort only, NO format constraint
+    response = stream_one_turn(**common, output_config={"effort": effort}, messages=messages)
+    while response.stop_reason == "tool_use":
+        tool_results = []
+        for block in response.content:
+            if block.type == "tool_use":
+                result = execute_tool(block.name, block.input)
+                print(f"\n   -> {block.name} returned {len(result)} chars")
+                tool_results.append({"type": "tool_result", "tool_use_id": block.id, "content": str(result)})
+        messages.append({"role": "assistant", "content": response.content})
+        messages.append({"role": "user", "content": tool_results})
+        response = stream_one_turn(**common, output_config={"effort": effort}, messages=messages)
+
+    # Final streamed call: structured JSON, no more tools
+    messages.append({"role": "assistant", "content": response.content})
+    messages.append({"role": "user", "content": "Provide your structured resolution as JSON."})
+    final = stream_one_turn(
+        **common,
+        tool_choice={"type": "none"},
+        output_config={"effort": effort, "format": RESOLUTION_SCHEMA},
+        messages=messages,
+    )
+    return get_structured_result(final)</code></pre>
+<h3>The streaming events, decoded</h3>
+<table>
+  <tr><th>Event</th><th>Meaning</th><th>What we print</th></tr>
+  <tr><td><code>content_block_start</code></td><td>A new block begins; <code>event.content_block.type</code> tells which kind</td><td>A label: <code>[thinking]</code>, <code>[tool call] name</code>, <code>[response]</code></td></tr>
+  <tr><td><code>content_block_delta</code> + <code>thinking_delta</code></td><td>A small piece of reasoning text</td><td><code>event.delta.thinking</code></td></tr>
+  <tr><td><code>content_block_delta</code> + <code>text_delta</code></td><td>A small piece of the answer</td><td><code>event.delta.text</code></td></tr>
+  <tr><td><code>content_block_delta</code> + <code>input_json_delta</code></td><td>A small piece of a tool's arguments (JSON, arriving bit by bit)</td><td><code>event.delta.partial_json</code></td></tr>
+</table>
+<div class="callout ok">
+  <strong>The key trick: <code>stream.get_final_message()</code></strong>
+  Streaming gives you fragments, but the loop needs a <em>complete</em> response (<code>stop_reason</code>, full <code>content</code> blocks). The SDK assembles one for you, so the rest of the loop is identical to the non-streaming version. You don't need to glue fragments together yourself.
+</div>
+<ul>
+  <li><code>print(..., end="", flush=True)</code>: <code>end=""</code> stops a new line after every tiny fragment, and <code>flush=True</code> shows it immediately rather than buffering.</li>
+  <li><code>common = dict(...)</code> + <code>**common</code>: stores the parameters that never change once, so each call only adds what's different. Less copy-paste means fewer bugs.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="results">9. Test results (real API run)</h2>
+<p>All code cells were run in order with the project's <code>.venv</code> Python against <code>claude-sonnet-5</code>.</p>
+
+<table>
+  <tr><th>Check</th><th>Expected</th><th>Actual</th><th>Status</th></tr>
+  <tr><td>Setup (cell 3)</td><td>Connected</td><td>"✓ API key verified — connected as claude-sonnet-5"</td><td><span class="tag">pass</span></td></tr>
+  <tr><td>Tool schemas (cell 8)</td><td>3 tools</td><td><code>['get_ticket', 'search_kb', 'resolve_ticket']</code></td><td><span class="tag">pass</span></td></tr>
+  <tr><td>Agentic loop, TKT-1042</td><td>Duplicate charge handled</td><td>$4,500 refund issued per KB-001, under the $10k escalation threshold, ticket resolved</td><td><span class="tag">pass</span></td></tr>
+  <tr><td><strong>Checkpoint 1</strong>: TKT-1044</td><td>category <code>feature_request</code>, suggests API workaround</td><td>category <code>feature_request</code>, confidence <code>high</code>, escalation <code>false</code>, recommends the <code>/reports/export</code> API workaround (KB-003)</td><td><span class="tag">pass</span></td></tr>
+  <tr id="cp2-row"><td><strong>Checkpoint 2</strong>: TKT-1046, high vs low effort</td><td>Visible reasoning; differences between efforts</td><td>Thinking traces visible. Category <code>technical</code>, escalation <code>true</code>. High: 7 steps, 22.4 s. Low: 6 steps, 1 KB search instead of 2, 21.0 s. (The difference is small. See the note below on why.)</td><td><span class="tag">pass</span></td></tr>
+  <tr id="cp3-row"><td><strong>Checkpoint 3</strong>: TKT-1045 streaming</td><td>Live thinking + tools + JSON</td><td>Thinking, tool calls (with arguments) and the answer printed live; final JSON category <code>account</code>, escalation <code>true</code>, 7 steps (KB-004 recovery + <code>/login/direct</code> bypass); total 24.8 s</td><td><span class="tag">pass</span></td></tr>
+</table>
+
+<details open>
+<summary>Checkpoint 1: actual JSON for TKT-1044</summary>
+<pre><code>{
+  "diagnosis": "Customer is requesting a bulk export feature for reports across multiple projects, which does not currently exist in the dashboard UI. This is a product gap rather than a bug — exports currently must be done one at a time.",
+  "solution_steps": [
+    "Checked knowledge base and confirmed bulk export is on the Q3 product roadmap (KB-003).",
+    "Logged the customer's feature request against the roadmap item to help prioritize.",
+    "Provided an interim workaround: use the REST API's /reports/export endpoint with date range parameters to batch export reports programmatically (requires Professional or Enterprise tier for API access).",
+    "Offered to connect customer with solutions team for help scripting the batch export workaround.",
+    "Set ticket to pending_customer to await their response on whether they want help with the API workaround or just want to be notified at release."
+  ],
+  "confidence": "high",
+  "escalation_needed": false,
+  "category": "feature_request"
+}</code></pre>
+</details>
+
+<details open>
+<summary>Checkpoint 2: thinking trace at high effort (TKT-1046)</summary>
+<pre><code>[tool] get_ticket({"ticket_id": "TKT-1046"})
+[thinking] I need to search the knowledge base for the API 500 errors. The ticket doesn't say which
+           support tier the customer is on, so I may need to check whether an Enterprise SLA applies.
+[tool] search_kb({"query": "API intermittent 500 errors production"})
+[tool] search_kb({"query": "API rate limiting 500 errors retry"})
+[thinking] ... this isn't a rate limit (that would be a 429). The customer's reports of a random ~15%
+           failure rate, with retries sometimes succeeding and no link to their own changes, point to
+           an unstable backend, load balancer, or database ... it should go to engineering.
+[tool] resolve_ticket({... "status": "escalated"})</code></pre>
+<p>This shows the <strong>value of thinking traces</strong>: you can see <em>why</em> it escalated (its 429-vs-500 reasoning). Note the <code>"escalated"</code> status, which is one of the enum values from Step 1.</p>
+</details>
+
+<details open>
+<summary>Checkpoint 2: effort comparison (TKT-1046)</summary>
+<table>
+  <tr><th>Effort</th><th>Confidence</th><th>Solution steps</th><th>Escalate</th><th>KB searches</th><th>Time</th></tr>
+  <tr><td>high</td><td>medium</td><td>7</td><td>true</td><td>2</td><td>22.4 s</td></tr>
+  <tr><td>low</td><td>medium</td><td>6</td><td>true</td><td>1</td><td>21.0 s</td></tr>
+</table>
+<p>Both levels reach the same decision (escalate to engineering), which is right for a 15% error rate lasting over an hour (KB-007's rule). Low effort did a little less work: one search instead of two, and one fewer step.</p>
+</details>
+
+<div class="callout warn">
+  <strong>An interesting finding: the mock data "remembers" earlier runs</strong>
+  In the low-effort trace, Claude wrote: <em>"The ticket already shows as escalated, with a resolution text filled in, even though I haven't called the resolve tool myself."</em> That's because <code>resolve_ticket()</code> <strong>changes the <code>TICKETS</code> dictionary</strong> (it sets <code>status</code> and <code>resolution</code>), and cell 21 runs TKT-1046 three times in a row. So the 2nd and 3rd runs start from a ticket that is already escalated, which is partly why the high/low results look so similar.<br><br>
+  <strong>Lesson:</strong> when you compare settings (effort, prompts, models), make every run start from the <em>same state</em>. For example, reset the data before each run with <code>copy.deepcopy</code> of the original tickets. Otherwise you aren't comparing like with like.
+</div>
+
+<details open>
+<summary>Checkpoint 3: streamed run, TKT-1045 (abridged live output)</summary>
+<pre><code>[tool call] get_ticket {"ticket_id": "TKT-1045"}
+   -> get_ticket returned 342 chars
+[thinking] This looks like an Enterprise account, probably tied to SSO/SAML, and it's a security-related
+           lockout ... blocking 47 team members, so it's critical priority. I'll search the knowledge base.
+[tool call] search_kb {"query": "admin account lockout MFA SSO"}
+   -> search_kb returned 997 chars
+[thinking] ... the override needs identity verification and manager approval ... Since I can't grant the
+           support-level override myself, this should go to Tier 2 ... I'm escalating the ticket.
+[tool call] resolve_ticket {"ticket_id": "TKT-1045", "resolution": "Hi SecureNet Systems team, ...", "status": ...}
+   -> resolve_ticket returned 69 chars
+[response] I've escalated TKT-1045 to Tier 2 Account Security. ...
+[response] {"diagnosis":"The admin account (admin@securenet.io) was locked due to repeated failed MFA ...
+
+Total time: 24.8s</code></pre>
+<pre><code>{
+  "diagnosis": "The admin account (admin@securenet.io) was locked due to repeated failed MFA attempts. Because the organization's SSO configuration is tied exclusively to this single admin account, the lockout cascaded into a full outage, blocking all 47 team members from platform access.",
+  "solution_steps": [
+    "Flag ticket as critical and route to Tier 2 Account Security for expedited handling",
+    "Tier 2 verifies customer identity via the secondary recovery email on file for admin@securenet.io",
+    "Tier 2 resets MFA through the admin recovery flow (/admin/recover) following identity verification",
+    "Obtain manager approval to grant a temporary support-level override for the admin account",
+    "As an interim workaround, enable direct login bypass (/login/direct) for affected team members to restore access immediately",
+    "Notify customer's dedicated CSM / Enterprise Slack channel (if applicable) for coordinated follow-up",
+    "Confirm with customer once admin account and SSO access are fully restored, and recommend configuring a backup admin account to prevent single point of failure in the future"
+  ],
+  "confidence": "medium",
+  "escalation_needed": true,
+  "category": "account"
+}</code></pre>
+<p>Note the <strong>4 features working together</strong>: the loop ran 3 tools, thinking explained the escalation (security + needs manager approval), streaming showed it all live, and the final JSON matches the schema exactly.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="debug">10. Problems I hit, and how I fixed them</h2>
+<p>Real debugging is part of the work. All three problems were in my <em>tooling around</em> the notebook, not in the solution itself, and each one came with a clear error message.</p>
+<div class="card">
+  <h3>Problem 1: <code>UnicodeEncodeError: 'charmap' codec can't encode character '←'</code></h3>
+  <p><strong>When:</strong> printing the notebook cells to read them.<br>
+  <strong>Why:</strong> the Windows console defaults to the old <code>cp1252</code> encoding, which can't print characters like <code>←</code> or emoji.<br>
+  <strong>Fix:</strong> run Python with <code>PYTHONIOENCODING=utf-8</code> so the output is UTF-8.</p>
+</div>
+<div class="card">
+  <h3>Problem 2: <code>Jupyter command 'jupyter-nbconvert' not found</code></h3>
+  <p><strong>When:</strong> trying to run the whole notebook from the command line.<br>
+  <strong>Why:</strong> <code>nbconvert</code> isn't installed in the course's <code>.venv</code>, and the repo rules say not to <code>pip install</code> things by hand.<br>
+  <strong>Fix:</strong> extract the code cells, in order, into a plain <code>.py</code> script and run it with the same <code>.venv</code> Python. It's the same code, run the same way.</p>
+</div>
+<div class="card">
+  <h3>Problem 3: <code>SyntaxError: unterminated string literal</code></h3>
+  <p><strong>When:</strong> in that first extraction script.<br>
+  <strong>Why:</strong> I had written the extractor inline in a shell command, and the shell turned the <code>\n</code> inside it into a real line break, which broke the Python string.<br>
+  <strong>Fix:</strong> save the extractor as a real <code>.py</code> file, and run <code>py_compile</code> (a syntax check) before running it.<br>
+  <strong>Lesson:</strong> once code has quotes and escapes, put it in a file and don't squeeze it into a one-line shell command.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="mistakes">11. Common beginner mistakes in this exercise</h2>
+<table>
+  <tr><th>Mistake</th><th>What happens</th><th>Correct approach</th></tr>
+  <tr><td>Appending only the text: <code>response.content[0].text</code></td><td>Thinking/tool_use blocks are lost; the API rejects the tool_result (no matching tool_use)</td><td>Append <code>response.content</code> as-is</td></tr>
+  <tr><td>Using a made-up id for <code>tool_use_id</code></td><td>400 error: tool_result doesn't match any tool_use</td><td><code>block.id</code></td></tr>
+  <tr><td>Sending each tool result in its own user message</td><td>Breaks parallel tool calls</td><td>Collect all results into one list, then send one user message</td></tr>
+  <tr><td>Putting <code>format</code> on every call in the loop</td><td>JSON constraint fights the tool work</td><td>Format only on the final call, with <code>tool_choice: none</code></td></tr>
+  <tr><td><code>effort</code> as a top-level parameter</td><td>Error: unknown parameter</td><td>It lives inside <code>output_config</code></td></tr>
+  <tr><td>Old thinking syntax <code>{"type": "enabled", "budget_tokens": N}</code></td><td>400 error on current models</td><td><code>{"type": "adaptive"}</code></td></tr>
+  <tr><td>No <code>display: "summarized"</code></td><td>Thinking blocks print empty</td><td>Add <code>"display": "summarized"</code> when you want to read them</td></tr>
+  <tr><td>Forgetting <code>stream.get_final_message()</code></td><td>No full response, so the loop can't continue</td><td>Call it after iterating the events</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="quiz">12. Check yourself</h2>
+<details><summary>Q1. Why does the loop check <code>stop_reason</code> rather than looking for text?</summary>
+<p>Because <code>stop_reason</code> is the API's explicit signal. <code>"tool_use"</code> means Claude is waiting for tool results. A response can contain text <em>and</em> a tool request at the same time, so text alone tells you nothing.</p></details>
+<details><summary>Q2. Who actually runs <code>search_kb</code>: Claude or your code?</summary>
+<p>Your code (<code>execute_tool</code>). Claude only <em>asks</em> for it with a <code>tool_use</code> block.</p></details>
+<details><summary>Q3. Why is <code>tool_choice={"type": "none"}</code> needed in the final call?</summary>
+<p>To guarantee the final reply is the JSON resolution and not another tool call.</p></details>
+<details><summary>Q4. For 500 tickets/day, how would you use effort levels?</summary>
+<p>Route simple, well-documented tickets (duplicate charge, password reset) to <code>low</code> for speed and cost. Send ambiguous or critical ones (intermittent errors, security lockouts) to <code>high</code>. Measure quality at each level before choosing.</p></details>
+<details><summary>Q5. What does <code>input_json_delta</code> contain?</summary>
+<p>A fragment of the tool's arguments as they are generated, e.g. <code>{"ticket_id": "TK</code>. It's only valid JSON once complete, which is why we use <code>get_final_message()</code> to get the finished <code>block.input</code>.</p></details>
+
+<!-- ============================================================ -->
+<h2 id="next">13. Extra credit &amp; next steps</h2>
+<ul>
+  <li><strong>Effort table:</strong> run all 5 tickets at <code>low</code>, <code>medium</code> and <code>high</code>, and record time, number of steps, confidence and escalation for each.</li>
+  <li><strong>Batch API:</strong> process all tickets in one asynchronous batch at 50% cost (<code>client.messages.batches.create</code>).</li>
+  <li><strong>Robustness:</strong> add a maximum number of loop iterations, wrap <code>execute_tool</code> in <code>try/except</code> and return <code>is_error: True</code> tool results, and handle <code>stop_reason</code> values like <code>"max_tokens"</code> or <code>"refusal"</code>.</li>
+  <li><strong>Streaming detail:</strong> for very large tool inputs, <code>eager_input_streaming: true</code> on a tool streams its arguments as they are generated (I left it off to keep the exercise simple).</li>
+</ul>
+
+<footer>
+  Study guide for the Partner Basecamp Developer Platform build-along. Solution code lives in <code>Developer_Platform.ipynb</code> in this folder; a backup of the original unsolved notebook was kept during the work.
+</footer>
+</main>
+</div>
+</body>
+</html>
