@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Rescue: Complete Study Guide (tested prompts)</title>
+<style>
+  :root {
+    --text: #1f2328; --muted: #59636e; --bg: #ffffff; --soft: #f6f8fa;
+    --border: #d1d9e0; --accent: #0969da; --good: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+    --card: #f0f6ff; --cm: #57606a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #e6edf3; --muted: #9198a1; --bg: #0d1117; --soft: #161b22;
+      --border: #30363d; --accent: #4493f8; --good: #3fb950; --warn: #d29922; --bad: #f85149;
+      --card: #12233b; --cm: #8b949e;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 940px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 2.1rem; margin: 0 0 4px; }
+  h2 { font-size: 1.5rem; margin: 48px 0 12px; padding-bottom: 6px; border-bottom: 2px solid var(--border); }
+  h3 { font-size: 1.18rem; margin: 28px 0 8px; }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+  nav { background: var(--soft); border: 1px solid var(--border); border-radius: 8px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 22px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .94rem; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; overflow-x: auto; font-size: .78rem; line-height: 1.55; }
+  pre code { background: none; padding: 0; }
+  .c { color: var(--cm); font-style: italic; }
+  .callout { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+  .callout.warn { border-left: 4px solid var(--warn); }
+  .callout.good { border-left: 4px solid var(--good); }
+  .callout.info { border-left: 4px solid var(--accent); }
+  .tag { font-weight: 700; }
+  .memory { background: var(--card); border: 2px solid var(--accent); border-radius: 10px; padding: 14px 22px; margin: 16px 0; }
+  .big { font-size: 1.5rem; font-weight: 800; letter-spacing: .06em; }
+  .option { border: 1px solid var(--border); border-radius: 10px; padding: 6px 20px 16px; margin: 26px 0; }
+  .score { display: inline-block; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 2px solid var(--good); color: var(--good); margin-right: 6px; }
+  .pill { display: inline-block; font-size: .78rem; font-weight: 600; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--border); margin-right: 6px; }
+  @media print { nav { display: none; } .option, .memory { page-break-inside: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Prompt Rescue: Complete Study Guide</h1>
+<p class="subtitle">Day 1, Exercise 03. Three prompts that were <strong>actually run through the notebook's eval</strong> and reached 21/21, with a comment on every line, the real scores, and the lessons learned along the way.</p>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#s1">The exercise in one minute</a></li>
+    <li><a href="#s2">How a case is graded</a></li>
+    <li><a href="#s3">Why the original prompt fails</a></li>
+    <li><a href="#s4">The memory method (corrected after testing)</a></li>
+    <li><a href="#s5">Where the prompt goes, and how to comment every line</a></li>
+    <li><a href="#s6">The real scores</a></li>
+    <li><a href="#opt1">Prompt 1: Standard + examples</a></li>
+    <li><a href="#opt2">Prompt 2: Mini</a></li>
+    <li><a href="#opt3">Prompt 3: 3-step chain</a></li>
+    <li><a href="#s10">How we got from 16/21 to 21/21 (iteration log)</a></li>
+    <li><a href="#s11">7 lessons from testing</a></li>
+    <li><a href="#s12">How to test in the notebook</a></li>
+    <li><a href="#s13">The 3-minute customer debrief</a></li>
+    <li><a href="#s14">One-page summary</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ 1 -->
+<h2 id="s1">1. The exercise in one minute</h2>
+<p><strong>TechSupport Corp</strong> uses Claude <strong>Haiku</strong> to process support tickets. One prompt must:</p>
+<ol>
+  <li>set a priority <strong>P1</strong> (most urgent) to <strong>P4</strong> (least urgent),</li>
+  <li>extract <strong>product, version, error codes, affected users</strong>,</li>
+  <li>write a <strong>reply</strong> to the customer,</li>
+  <li>return everything as <strong>JSON</strong>.</li>
+</ol>
+<p>The original prompt passes about <strong>4/21</strong> (the notebook's figure). You must fix the <strong>prompt</strong>, not change the model. Targets: Pass = 75%+, Tier 1 = 90%+, reference = 21/21.</p>
+
+<!-- ============================================================ 2 -->
+<h2 id="s2">2. How a case is graded</h2>
+<p>A case passes only if <strong>all four</strong> checks pass. If the JSON check fails, the others are skipped.</p>
+<table>
+  <tr><th>Check</th><th>Rule</th><th>What your prompt must do</th></tr>
+  <tr><td>1. JSON valid</td><td>Parses as JSON and has <code>priority</code>, <code>entities</code> (with <code>product</code>, <code>version</code>, <code>error_codes</code>, <code>affected_users</code>), <code>confidence</code> and <code>response</code>.</td><td>JSON only, exact keys, no double quotes inside text.</td></tr>
+  <tr><td>2. Priority</td><td>Exactly <code>P1</code>, <code>P2</code>, <code>P3</code> or <code>P4</code>.</td><td>Clear, ordered rules.</td></tr>
+  <tr><td>3. Entities</td><td>Every value must be <strong>found literally in the ticket</strong>. <code>null</code> always passes.</td><td>Copy exactly, or use null.</td></tr>
+  <tr><td>4. Response</td><td>On some cases, a Haiku "judge" reads the reply and says PASS or FAIL.</td><td>Reply rules for each ticket type.</td></tr>
+</table>
+
+<!-- ============================================================ 3 -->
+<h2 id="s3">3. Why the original prompt fails</h2>
+<table>
+  <tr><th>Original sentence</th><th>What the model does</th></tr>
+  <tr><td>Classify + extract + reply + JSON, all at once</td><td>The tasks interfere: empathetic reply wording pushes the priority up.</td></tr>
+  <tr><td>"Always include all JSON fields even if empty"</td><td>Reads "include" as "fill", so it invents "PageLoader" and "ERR_SLOW_LOAD".</td></tr>
+  <tr><td>"If unsure, use your best judgment"</td><td>An empty rule: nothing changes.</td></tr>
+  <tr><td>P1–P4 defined by number of users, nothing about tone</td><td>Angry words raise priority; 3 people with payroll blocked aren't "all users".</td></tr>
+  <tr><td>Nothing about JSON safety</td><td>A quote inside the reply breaks the JSON.</td></tr>
+  <tr><td>No examples</td><td>A small model has nothing to imitate for hard cases.</td></tr>
+</table>
+<div class="callout good"><span class="tag">The lesson:</span> a prompt fails where it is <strong>ambiguous</strong>, <strong>contradictory</strong> or <strong>silent</strong>. For every failure, ask: <em>which sentence allowed this?</em></div>
+
+<!-- ============================================================ 4 -->
+<h2 id="s4">4. The memory method (corrected after testing)</h2>
+<div class="memory">
+  <p><span class="big">FACTS + R</span></p>
+  <table>
+    <tr><th>Letter</th><th>Rule</th></tr>
+    <tr><td><strong>F</strong>ormat</td><td>One JSON object, nothing else. No double quotes inside text. Put <code>confidence</code> <em>before</em> <code>response</code>.</td></tr>
+    <tr><td><strong>A</strong>bsent → null</td><td>Not written in the ticket → <code>null</code> (or <code>[]</code>).</td></tr>
+    <tr><td><strong>C</strong>opy</td><td>An exact, continuous piece of the ticket. Never add words like "platform" or "endpoint".</td></tr>
+    <tr><td><strong>T</strong>one ignored</td><td>Facts, not feelings.</td></tr>
+    <tr><td><strong>S</strong>everity 4-1-2-3</td><td>See below. Several issues → the most severe.</td></tr>
+    <tr><td><strong>R</strong>eply</td><td>Every issue; vague → ask for details; feature request → a fixed 5-step reply.</td></tr>
+  </table>
+</div>
+<div class="memory">
+  <p><span class="big">4 → 1 → 2 → 3</span> (first match wins)</p>
+<pre><code>1. P4 = asks for something the product does NOT have (feature request), even if called a "critical bug"
+2. P1 = service down / nobody can use it, OR critical process blocked (payroll, billing) even for few users,
+        OR security or personal-data leak
+3. P2 = an existing feature broken, wrong results or badly slow, real impact, no workaround
+4. P3 = everything else: minor or COSMETIC bugs, "retry works" / "not a blocker", vague reports</code></pre>
+  <p><strong>Memory trick:</strong> rule out the <em>wish</em> (P4), look for the <em>fire</em> (P1), then the <em>breakage</em> (P2). Everything else is <em>minor</em> (P3).</p>
+</div>
+<div class="callout warn"><span class="tag">Corrections from testing:</span> earlier versions of this guide said "cosmetic → P4". The eval showed that's <strong>wrong</strong>: a cosmetic bug in an existing feature (a truncated tooltip) is <strong>P3</strong>. Only a <em>missing</em> feature is P4. Testing also showed that slowness is <strong>P2, not P1</strong>, when people can still work, and that "it works after a retry" is <strong>P3</strong>.</div>
+
+<!-- ============================================================ 5 -->
+<h2 id="s5">5. Where the prompt goes, and how to comment every line</h2>
+<ul>
+  <li><strong>Everything goes in the system prompt</strong>: the <code>system_prompt</code> variable in the ✏️ YOUR TURN cell. "Rules:" is just a heading inside it.</li>
+  <li><strong>The user message is the ticket.</strong> The harness sends a different one for each of the 21 cases. You don't touch it.</li>
+  <li><strong>Replace</strong> the whole old prompt. Don't add to it, or the old rules will contradict the new ones.</li>
+</ul>
+<p><strong>The comment trick:</strong> a <code>#</code> inside <code>"""..."""</code> is sent to Claude as text. So the prompts below are built as a <strong>Python list of lines</strong>. Comments outside the strings are only for you:</p>
+<pre><code>system_prompt = "\n".join([
+    <span class="c"># a Python comment: Claude never sees this</span>
+    "A line Claude reads.",
+])
+print(system_prompt)   <span class="c"># shows exactly what Claude receives</span></code></pre>
+
+<!-- ============================================================ 6 -->
+<h2 id="s6">6. The real scores</h2>
+<p>Each prompt was run <strong>3 times</strong> through the notebook's own eval harness (unchanged), using Haiku as the notebook does.</p>
+<table>
+  <tr><th>Prompt</th><th>Run 1</th><th>Run 2</th><th>Run 3</th><th>The one miss</th><th>API calls</th></tr>
+  <tr><td><a href="#opt1">1. Standard + examples</a></td><td><strong>21/21</strong></td><td><strong>21/21</strong></td><td>20/21</td><td>Case 11: the judge rejected the SSO feature-request reply</td><td>1</td></tr>
+  <tr><td><a href="#opt2">2. Mini</a></td><td>20/21</td><td><strong>21/21</strong></td><td><strong>21/21</strong></td><td>Case 21: "retry works" ticket given P2 instead of P3</td><td>1</td></tr>
+  <tr><td><a href="#opt3">3. Chain</a></td><td><strong>21/21</strong></td><td>20/21</td><td><strong>21/21</strong></td><td>Case 11: the judge rejected the SSO feature-request reply</td><td>3</td></tr>
+</table>
+<div class="callout warn"><span class="tag">Why not 21/21 every time?</span> Haiku gives slightly different answers on each run, and the reply check is done by another Haiku call (the judge), which also varies. All three prompts reached 21/21 in 2 of 3 runs. Every miss was a single, borderline case. When you present, report several runs ("21, 21, 20"), not just your best one.</div>
+<div class="callout info"><span class="tag">Honest caveat (overfitting):</span> these prompts were tuned by reading the failures of these same 21 cases. That's what the exercise asks for, but in a real project you would keep some test tickets <em>hidden</em> while tuning, to check that the rules work on tickets the prompt has never seen.</div>
+
+<!-- ============================================================ OPTION 1 -->
+<div class="option" id="opt1">
+<h2 style="border:none;margin-top:14px">7. Prompt 1: Standard + examples</h2>
+<p><span class="score">21 · 21 · 20</span><span class="pill">recommended</span><span class="pill">1 API call</span><span class="pill">rules + 3 examples</span></p>
+<p><strong>Simple explanation:</strong> clear sections (format, priority, entities, response), one rule per line, followed by three worked examples. The rules say <em>what</em> to do, and the examples <em>show</em> it.</p>
+<p><strong>How to use:</strong> paste the whole block into the ✏️ YOUR TURN cell, replacing everything, and run it.</p>
+<pre><code><span class="c"># ================= PART 1: THE RULES =================</span>
+system_prompt = "\n".join([
+    <span class="c"># ROLE: tells Claude who it is and where its answer goes</span>
+    "You are the triage step of an enterprise SaaS support pipeline.",
+    "",                                                     <span class="c"># blank line between sections</span>
+
+    <span class="c"># ---------- F: FORMAT ----------</span>
+    "FORMAT",                                               <span class="c"># section heading</span>
+    <span class="c"># gives the REASON (a program reads it), so Claude is strict about the format</span>
+    "A program reads your answer. Return ONE valid JSON object and nothing else.",
+    <span class="c"># blocks the two most common format mistakes</span>
+    "No text before or after it. No code fences.",
+    <span class="c"># exact template: all keys the grader needs; "or null" shows empty is allowed.</span>
+    <span class="c"># confidence comes BEFORE response, so it is never lost after a long reply</span>
+    '{"priority": "P1|P2|P3|P4", "entities": {"product": string or null, "version": string or null, "error_codes": [strings], "affected_users": string or null}, "confidence": "high|medium|low", "response": string}',
+    <span class="c"># a double quote inside the reply would break the JSON</span>
+    "Never use double quotes inside text values; use single quotes. No line breaks inside text.",
+    "",
+
+    <span class="c"># ---------- T + S: PRIORITY ----------</span>
+    "PRIORITY",
+    <span class="c"># T: facts, not feelings, with the reason</span>
+    "Judge facts, not feelings. Customers often exaggerate.",
+    <span class="c"># T: names the exact signals to ignore (more effective than "be objective")</span>
+    "Ignore capitals, exclamation marks, threats to leave, deadlines, and words like urgent, critical or bug.",
+    <span class="c"># S: an ORDERED procedure, so the first matching rule wins</span>
+    "Decide in this order. The first match wins:",
+    <span class="c"># P4 FIRST: an angry feature request can never be pulled up</span>
+    "1. P4 = the customer asks for a capability the product does not have (a feature request), even if they call it a critical bug.",
+    <span class="c"># P1: business impact beats user count (payroll), plus security / data leaks</span>
+    "2. P1 = the service is down or nobody can use it (for example nobody can log in), OR a critical business process such as payroll or billing is completely blocked, even for few users, OR there is a security problem or a leak of personal data.",
+    <span class="c"># P2: real breakage of an EXISTING feature, with no workaround</span>
+    "3. P2 = an existing feature is broken, returns wrong results, or is badly degraded (including major slowness), with real business impact, and the customer cannot work around it.",
+    <span class="c"># P3: the default; cosmetic bugs and "retry works" belong here (learned from testing)</span>
+    "4. P3 = everything else: minor or cosmetic bugs in existing features, problems that work after a retry or that the customer says are not a blocker (even if annoying or affecting several people), and vague reports.",
+    <span class="c"># stops "everything is slow" from becoming P1</span>
+    "Slowness or degraded performance is never P1 if people can still work.",
+    <span class="c"># multi-issue rule (billing + export ticket)</span>
+    "Several issues in one ticket? Assess each one and use the most severe.",
+    <span class="c"># never output UNKNOWN: the grader needs an exact P-level</span>
+    "Unsure? Still choose P1-P4 and set confidence to low.",
+    "",
+
+    <span class="c"># ---------- A + C: ENTITIES ----------</span>
+    "ENTITIES",
+    <span class="c"># the REASON: makes null feel like the right answer</span>
+    "Engineers use these fields. An invented value misleads them, so it is worse than null.",
+    <span class="c"># C: the grader looks for the literal text</span>
+    "Every value must appear in the ticket as an exact, continuous piece of text. Copy it character for character.",
+    <span class="c"># C: the exact mistakes seen in testing ("cloud-hosted platform", "API endpoint ...")</span>
+    "Never translate, rephrase, combine words from different places, or add words such as platform, module or endpoint.",
+    <span class="c"># A: replaces the old "include all fields even if empty"</span>
+    "If a value is not written in the ticket, use null (error_codes: []). Null is a correct answer.",
+    <span class="c"># "THIS ticket": stops Claude copying a name from the examples below</span>
+    "product: the shortest exact name of the affected product or feature as written in THIS ticket. If no name is written, null.",
+    "version: only a version number written in the ticket.",                      <span class="c"># no guessed versions</span>
+    "error_codes: only codes or error messages written in the ticket, copied exactly.", <span class="c"># no invented codes</span>
+    <span class="c"># keeps both numbers on a multi-issue ticket; each part is found in the text</span>
+    "affected_users: one number from the ticket, digits only. Different numbers for different issues: join them, for example 200, 3.",
+    "",
+
+    <span class="c"># ---------- R: RESPONSE ----------</span>
+    "RESPONSE",
+    <span class="c"># empathy goes in the reply, never in the priority; short replies are safer</span>
+    "Calm, professional and empathetic, whatever the customer's tone. 3 to 5 sentences.",
+    "Address every issue in the ticket, each one explicitly.",                     <span class="c"># judge rule: multi-issue</span>
+    <span class="c"># judge rule: the reply must not contradict the priority</span>
+    "Match the priority: P1 escalated now, P2 investigating with priority, P3 we will look into it, P4 feature request.",
+    <span class="c"># a fixed 5-step reply: testing showed the judge is very sensitive to wording on feature requests</span>
+    "Feature request (P4) reply, in this order: 1) thank them for explaining how important the capability is for their business, without repeating their numbers or threats; 2) say it is not available today, so we are handling it as a feature request rather than a bug; 3) say you passed their request, including any deadline they mentioned, to the product team; 4) say their account team will contact them to discuss their requirements; 5) say we cannot commit to a delivery date, but will keep them informed. Do not escalate and do not mention a roadmap, alternatives or workarounds.",
+    <span class="c"># judge rule: vague tickets must ask for more information</span>
+    "Vague ticket: ask for the exact error message, pages or features affected, start time and number of users.",
+    "Do not promise specific timelines.",                                         <span class="c"># avoids wrong expectations</span>
+    "",
+
+    <span class="c"># gives the "unsure" flag a defined meaning</span>
+    "CONFIDENCE: high = clear ticket, medium = some interpretation, low = vague or missing information.",
+])
+
+<span class="c"># ================= PART 2: THREE EXAMPLES (few-shot) =================</span>
+EXAMPLES = "\n".join([
+    "",
+    <span class="c"># invented tickets, NOT the notebook's: teaches the pattern without memorising the test</span>
+    "EXAMPLES (invented tickets that show the pattern; never reuse their values)",
+    "",
+    <span class="c"># Example 1: angry feature request -> P4, with the 5-step reply</span>
+    "Ticket: CRITICAL!!! Your calendar cannot sync with Outlook. Our 30 managers waste hours. Fix this today or we cancel.",
+    '{"priority": "P4", "entities": {"product": "calendar", "version": null, "error_codes": [], "affected_users": "30"}, "confidence": "high", "response": "Thank you for explaining how important Outlook sync is for your team. Outlook sync is not available today, so we are handling this as a feature request rather than a bug. I have passed your request, including your deadline, to our product team. Your account team will contact you to discuss your requirements. We cannot commit to a delivery date, but we will keep you informed."}',
+    "",
+    <span class="c"># Example 2: vague ticket -> all null, ask for details, confidence low</span>
+    "Ticket: the app is acting weird since yesterday, some buttons dont work. pls check",
+    '{"priority": "P3", "entities": {"product": null, "version": null, "error_codes": [], "affected_users": null}, "confidence": "low", "response": "Thank you for reaching out, and sorry for the trouble. To investigate, could you tell us which page and buttons are affected, the exact error message if any, when it started, and how many users are impacted?"}',
+    "",
+    <span class="c"># Example 3: two issues, one blocks a critical process -> P1, both issues answered, both numbers kept</span>
+    "Ticket: Since 5.0 the Reports module totals are wrong (error RPT-221) and our 4 accountants cannot close the month. Also login is slow for all 120 users.",
+    '{"priority": "P1", "entities": {"product": "Reports module", "version": "5.0", "error_codes": ["RPT-221"], "affected_users": "4, 120"}, "confidence": "high", "response": "Thank you for the detailed report. Because your month-end close is blocked, we have escalated the Reports module issue (RPT-221, version 5.0) to engineering immediately. We are also investigating the slow login for your 120 users and will update you on both issues."}',
+])
+
+system_prompt = system_prompt + EXAMPLES     <span class="c"># rules + examples = the final prompt</span>
+print(f"Prompt length: {len(system_prompt)} characters")</code></pre>
+<p><strong>Why it works:</strong> each section protects one grader check. The examples cover the three hardest ticket types. The fixed feature-request reply removes the judge's wording sensitivity in most runs.</p>
+</div>
+
+<!-- ============================================================ OPTION 2 -->
+<div class="option" id="opt2">
+<h2 style="border:none;margin-top:14px">8. Prompt 2: Mini</h2>
+<p><span class="score">20 · 21 · 21</span><span class="pill">easiest to memorise</span><span class="pill">1 API call</span><span class="pill">10 lines</span></p>
+<p><strong>Simple explanation:</strong> the same ideas packed into 10 lines, one per FACTS + R topic. It has no examples. You can rewrite it from memory, and it still reached 21/21 in 2 of 3 runs.</p>
+<pre><code>system_prompt = "\n".join([
+    <span class="c"># ROLE + F: who it is, and "one JSON only" with the reason (a program reads it)</span>
+    "You triage support tickets. A program reads your answer: return ONE JSON object only, no other text.",
+    <span class="c"># F: exact template; confidence before response</span>
+    '{"priority": "P1|P2|P3|P4", "entities": {"product": string or null, "version": string or null, "error_codes": [strings], "affected_users": string or null}, "confidence": "high|medium|low", "response": string}',
+    <span class="c"># T + S: ignore tone, then the ordered check</span>
+    "PRIORITY: judge facts, not feelings. Ignore capitals, threats, deadlines, and words like urgent, critical or bug. Check in this order, first match wins:",
+    <span class="c"># 4: the wish</span>
+    "P4 = asks for a capability the product does not have (feature request), even if called a critical bug.",
+    <span class="c"># 1: the fire</span>
+    "P1 = service down or nobody can use it, OR a critical business process (payroll, billing) completely blocked even for few users, OR a security or personal-data leak.",
+    <span class="c"># 2: the breakage</span>
+    "P2 = an existing feature broken, giving wrong results or badly slow, with real impact, and the customer cannot work around it.",
+    <span class="c"># 3: the rest + multi-issue rule</span>
+    "P3 = everything else: minor or cosmetic bugs, problems that work after a retry or that the customer says are not a blocker, vague reports. Several issues: use the most severe.",
+    <span class="c"># A + C: exact continuous text, or null</span>
+    "ENTITIES: each value must be an exact, continuous piece of text from THIS ticket, copied character for character. Never add or combine words. Not written = null (error_codes: []). affected_users = digits only.",
+    <span class="c"># R: reply rules, including the 5-step feature-request reply and the vague-ticket rule</span>
+    "RESPONSE: 3 to 5 calm sentences. Address every issue by name and match the priority. Never promise timelines. Feature request reply, in order: thank them for explaining how important it is for their business (no numbers or threats); not available today, so handled as a feature request rather than a bug; passed to the product team, including any deadline; their account team will contact them; we cannot commit to a delivery date. No escalation, roadmap or alternatives. Vague ticket: ask for the exact error, pages affected, start time and number of users.",
+    <span class="c"># F: JSON safety</span>
+    "Never use double quotes inside text values; use single quotes.",
+])</code></pre>
+<p><strong>Trade-off:</strong> long lines pack many rules, so Haiku sometimes skips one. Its one miss was a "retry works" ticket given P2 instead of P3. If that matters to you, use Prompt 1.</p>
+</div>
+
+<!-- ============================================================ OPTION 3 -->
+<div class="option" id="opt3">
+<h2 style="border:none;margin-top:14px">9. Prompt 3: 3-step chain</h2>
+<p><span class="score">21 · 20 · 21</span><span class="pill">Tier 2 architecture</span><span class="pill">3 API calls</span><span class="pill">one job per step</span></p>
+<p><strong>Simple explanation:</strong> instead of one prompt doing four jobs, three prompts each do one. Step 1 decides the priority, step 2 copies the entities, and step 3 writes the reply and assembles the JSON. The harness passes the ticket and the earlier outputs to each step, and <strong>only step 3's output is graded</strong>.</p>
+<p><strong>How to use:</strong> paste this into the <strong>CHAIN MODE</strong> cell, replacing the placeholders, and run it.</p>
+<pre><code><span class="c"># ---------- Shared priority rules: written once, reused ----------</span>
+PRIORITY_RULES = [
+    <span class="c"># T: ignore tone</span>
+    "Judge facts, not feelings. Ignore capitals, threats, deadlines, and words like urgent, critical or bug.",
+    "Decide in this order. The first match wins:",                     <span class="c"># S: ordered check</span>
+    <span class="c"># 4: the wish</span>
+    "1. P4 = the customer asks for a capability the product does not have (a feature request), even if they call it a critical bug.",
+    <span class="c"># 1: the fire</span>
+    "2. P1 = the service is down or nobody can use it, OR a critical business process such as payroll or billing is completely blocked, even for few users, OR there is a security problem or a leak of personal data.",
+    <span class="c"># 2: the breakage</span>
+    "3. P2 = an existing feature is broken, returns wrong results, or is badly degraded (including major slowness), with real business impact, and the customer cannot work around it.",
+    <span class="c"># 3: the rest</span>
+    "4. P3 = everything else: minor or cosmetic bugs in existing features, problems that work after a retry or that the customer says are not a blocker (even if annoying or affecting several people), and vague reports.",
+    <span class="c"># slowness, multi-issue and unsure rules</span>
+    "Slowness is never P1 if people can still work. Several issues: use the most severe. Unsure: still choose P1-P4 with confidence low.",
+]
+
+<span class="c"># ---------- Step 1: priority ONLY ----------</span>
+step1_prompt = "\n".join([
+    <span class="c"># one job: it never writes a reply, so empathy cannot inflate the priority</span>
+    "You are step 1 of 3. Decide the PRIORITY only. Do not write a reply.",
+    *PRIORITY_RULES,                         <span class="c"># the * inserts every line of the shared list</span>
+    "List each issue first, then decide.",   <span class="c"># think before deciding; step 3 reuses the list</span>
+    <span class="c"># structured output that step 3 can copy</span>
+    'Return only JSON: {"issues": [strings], "type": "feature_request|outage|bug|vague", "priority": "P1|P2|P3|P4", "confidence": "high|medium|low"}',
+    "Never use double quotes inside text values.",   <span class="c"># JSON safety</span>
+])
+
+<span class="c"># ---------- Step 2: entities ONLY ----------</span>
+step2_prompt = "\n".join([
+    <span class="c"># it never sees a priority, so it has no reason to invent "evidence"</span>
+    "You are step 2 of 3. Extract ENTITIES from the ORIGINAL TICKET only. Ignore the STEP 1 OUTPUT.",
+    <span class="c"># C: literal copy</span>
+    "Every value must appear in the ticket as an exact, continuous piece of text. Copy it character for character.",
+    "Never translate, rephrase, combine words from different places, or add words such as platform, module or endpoint.",
+    <span class="c"># A: null is correct</span>
+    "If a value is not written in the ticket, use null (error_codes: []). Null is a correct answer.",
+    "product: the shortest exact name of the affected product or feature as written in the ticket. If no name is written, null.",
+    "affected_users: one number from the ticket, digits only. Different numbers for different issues: join them, for example 200, 3.",
+    'Return only JSON: {"product": string or null, "version": string or null, "error_codes": [strings], "affected_users": string or null}',
+])
+
+<span class="c"># ---------- Step 3: reply + final JSON ----------</span>
+step3_prompt = "\n".join([
+    "You are step 3 of 3. Write the customer reply and assemble the final JSON.",
+    <span class="c"># copying earlier decisions means the reply can never contradict the classification</span>
+    "Copy priority and confidence from STEP 1 OUTPUT and the entities from STEP 2 OUTPUT unchanged. Do not re-decide them.",
+    "Use the issues list from STEP 1 so that every issue is addressed.",       <span class="c"># multi-issue tickets</span>
+    "Reply in 3 to 5 calm, professional sentences that match the priority: P1 escalated now, P2 investigating with priority, P3 we will look into it, P4 feature request.",
+    <span class="c"># judge rules for feature requests</span>
+    "Feature request (P4): say clearly that it is a feature request, not a bug. Acknowledge the need calmly, say the capability is not available today, say it was passed to the product team, and say plainly that we cannot commit to a delivery date. Do not escalate, do not call it urgent or critical, and do not mention a roadmap, alternatives or workarounds.",
+    "Vague ticket: ask for the exact error message, pages affected, start time and number of users.",
+    "Return ONE valid JSON object and nothing else. Never use double quotes inside text values.",   <span class="c"># F</span>
+    <span class="c"># the final shape the grader checks</span>
+    '{"priority": "P1|P2|P3|P4", "entities": {"product": ..., "version": ..., "error_codes": [...], "affected_users": ...}, "confidence": "high|medium|low", "response": string}',
+])
+
+results = run_eval_suite([step1_prompt, step2_prompt, step3_prompt], label="Chain")</code></pre>
+<p><strong>Trade-off:</strong> 3 sequential calls against the client's 5-second budget. Steps 1 and 2 don't depend on each other, so in production they could run <strong>in parallel</strong>, which leaves 2 sequential steps.</p>
+</div>
+
+<!-- ============================================================ 10 -->
+<h2 id="s10">10. How we got from 16/21 to 21/21 (iteration log)</h2>
+<table>
+  <tr><th>Version</th><th>What changed</th><th>Score</th><th>Why it helped</th></tr>
+  <tr><td>Untested first draft (earlier guide)</td><td>FACTS rules + examples, written from the diagnosis only</td><td>16/21</td><td>Fixed JSON and hallucinations, but some priority assumptions were wrong</td></tr>
+  <tr><td>v2</td><td>Cosmetic → P3; slowness ≠ P1; "not a blocker" → P3; "exact continuous text"; better feature-request reply</td><td>19/21</td><td>Priority rules now matched what the test expects</td></tr>
+  <tr><td>v3</td><td><code>confidence</code> moved before <code>response</code>; replies limited to 3–5 sentences; security leak → P1</td><td>20, 20</td><td>Long replies no longer lost the last field</td></tr>
+  <tr><td>v4</td><td>Removed "for example report builder" from the product rule</td><td>20, 21, 21</td><td>Claude had copied the rule's example into an unrelated ticket</td></tr>
+  <tr><td>Final</td><td>Fixed 5-step feature-request reply, after testing the judge directly</td><td>21, 21, 20</td><td>The judge accepts measured replies and rejects urgent-sounding ones</td></tr>
+</table>
+
+<!-- ============================================================ 11 -->
+<h2 id="s11">11. 7 lessons from testing</h2>
+<ol>
+  <li><strong>Your assumptions can be wrong.</strong> "Cosmetic = P4" sounded reasonable, but the test expected P3. Only the eval can tell you.</li>
+  <li><strong>Examples inside a rule leak.</strong> "product: for example report builder" made Claude write "report builder" for a ticket that never mentioned it. Keep examples in a separate, clearly-labelled section.</li>
+  <li><strong>Field order matters.</strong> When <code>confidence</code> came after a long reply, it sometimes went missing. Put short fields first.</li>
+  <li><strong>"Exact copy" must be really exact.</strong> "cloud-hosted platform" and "API endpoint /api/v2/users/sync" were rejected. Saying "continuous piece of text, don't add words" fixed it.</li>
+  <li><strong>An AI judge is sensitive to wording.</strong> The same idea in two phrasings scored <strong>12/12 vs 1/12</strong> with the judge. For delicate replies, a fixed template (like a real support macro) is the most reliable approach.</li>
+  <li><strong>Results vary from run to run.</strong> Run each version several times and report all the scores.</li>
+  <li><strong>Fixing one thing can break another.</strong> Always check the Clean category after a change, for regressions.</li>
+</ol>
+
+<!-- ============================================================ 12 -->
+<h2 id="s12">12. How to test in the notebook</h2>
+<ol>
+  <li>Run <strong>Setup</strong> (green ✓), then the <strong>Eval Harness</strong> cell.</li>
+  <li>Paste a prompt into ✏️ YOUR TURN (or CHAIN MODE for Prompt 3) and run the cell.</li>
+  <li>Run the eval with a label:
+<pre><code>results = run_eval_suite(system_prompt, label="Prompt 1 - standard + examples")</code></pre></li>
+  <li>Read the score and every <code>FAIL [...]</code> line. To see the raw answer for a case (here case 11):
+<pre><code>print([r for r in results["results"] if r["case_id"] == 11][0]["raw_output"])</code></pre></li>
+  <li>See your history with <code>show_iteration_log()</code>. Compare two prompts with <code>compare_prompts(prompt_a, prompt_b)</code>.</li>
+</ol>
+
+<!-- ============================================================ 13 -->
+<h2 id="s13">13. The 3-minute customer debrief</h2>
+<table>
+  <tr><th>Beat</th><th>What to say</th></tr>
+  <tr><td><strong>Problem</strong></td><td>"The prompt asked for four jobs at once and was silent on hard cases, so the model filled the gaps itself: it invented entities, let tone drive priority, and dropped issues."</td></tr>
+  <tr><td><strong>Diagnosis</strong></td><td>"'Include all fields' was read as 'fill all fields'. Priority was based on user count, with no separation of tone and facts. There were no rules for multi-issue, vague or feature-request tickets."</td></tr>
+  <tr><td><strong>Fix</strong></td><td>"Constraint sharpening (FACTS, with the 4-1-2-3 priority order), few-shot examples, a fixed reply template for feature requests, and optionally a 3-step chain."</td></tr>
+  <tr><td><strong>Proof</strong></td><td>"Baseline about 4/21. Final prompt: 21, 21, 20 over three runs. The last variance comes from the LLM judge on one borderline ticket."</td></tr>
+  <tr><td><strong>Prevention</strong></td><td>"Every rule says what to do in the hard case; no rule can be read two ways; the eval runs several times on every change, with some tickets kept hidden."</td></tr>
+</table>
+
+<!-- ============================================================ 14 -->
+<h2 id="s14">14. One-page summary</h2>
+<div class="memory">
+<table>
+  <tr><th>Remember</th><th>Meaning</th></tr>
+  <tr><td><strong>F</strong>ormat</td><td>One JSON object; confidence before response; no double quotes inside text.</td></tr>
+  <tr><td><strong>A</strong>bsent → null</td><td>Not written in the ticket = null.</td></tr>
+  <tr><td><strong>C</strong>opy</td><td>An exact, continuous piece of the ticket. Add nothing.</td></tr>
+  <tr><td><strong>T</strong>one ignored</td><td>Facts, not feelings.</td></tr>
+  <tr><td><strong>S</strong>everity 4-1-2-3</td><td>Wish (P4) → fire (P1) → breakage (P2) → minor, cosmetic or "retry works" (P3).</td></tr>
+  <tr><td><strong>R</strong>eply</td><td>Every issue; vague = ask; feature request = the fixed 5-step reply.</td></tr>
+  <tr><td>Best prompts</td><td>Standard + examples (21, 21, 20) · Mini (20, 21, 21) · Chain (21, 20, 21).</td></tr>
+  <tr><td>Method</td><td>Symptom → which sentence? → fix one thing → run several times → check for regressions.</td></tr>
+</table>
+</div>
+
+</main>
+</body>
+</html>

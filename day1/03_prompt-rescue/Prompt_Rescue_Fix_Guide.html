@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Rescue: How to Fix the Prompt (Study Guide)</title>
+<style>
+  :root {
+    --text: #1f2328; --muted: #59636e; --bg: #ffffff; --soft: #f6f8fa;
+    --border: #d1d9e0; --accent: #0969da; --good: #1a7f37; --warn: #9a6700; --bad: #cf222e;
+    --before: #fff1f0; --after: #effaf1;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --text: #e6edf3; --muted: #9198a1; --bg: #0d1117; --soft: #161b22;
+      --border: #30363d; --accent: #4493f8; --good: #3fb950; --warn: #d29922; --bad: #f85149;
+      --before: #2a1516; --after: #11241a;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 2rem; margin: 0 0 4px; }
+  h2 { font-size: 1.45rem; margin: 44px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  h3 { font-size: 1.15rem; margin: 30px 0 8px; }
+  h4 { font-size: 1rem; margin: 18px 0 6px; }
+  p { margin: 8px 0; }
+  a { color: var(--accent); }
+  .subtitle { color: var(--muted); margin: 0 0 24px; }
+  nav { background: var(--soft); border: 1px solid var(--border); border-radius: 8px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--soft); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; overflow-x: auto; font-size: .84rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; }
+  .change { border: 1px solid var(--border); border-radius: 8px; padding: 4px 18px 14px; margin: 22px 0; }
+  .change h3 { margin-top: 14px; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+  @media (max-width: 700px) { .ba { grid-template-columns: 1fr; } }
+  .before, .after { border-radius: 6px; padding: 8px 12px; font-size: .92rem; }
+  .before { background: var(--before); border-left: 4px solid var(--bad); }
+  .after { background: var(--after); border-left: 4px solid var(--good); }
+  .label { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .callout { border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px; margin: 12px 0; }
+  .callout.warn { border-left: 4px solid var(--warn); }
+  .callout.good { border-left: 4px solid var(--good); }
+  .callout.info { border-left: 4px solid var(--accent); }
+  .tag { font-weight: 700; }
+  @media print { nav { display: none; } .change { page-break-inside: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Prompt Rescue: How to Fix the Prompt</h1>
+<p class="subtitle">Study guide for Day 1, Exercise 03. What to change, why each change works, and how to show it with the eval.</p>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#mindset">The method: diagnose before you fix</a></li>
+    <li><a href="#grader">What the grader checks (know your target)</a></li>
+    <li><a href="#changes">The 10 changes, one by one, with the reason for each</a></li>
+    <li><a href="#where">Where does it go? System prompt vs "Rules" vs user message</a></li>
+    <li><a href="#final">The final single prompt (copy-ready)</a></li>
+    <li><a href="#chain">Option B: the 3-step chain version</a></li>
+    <li><a href="#plan">Iteration plan: what to run, in what order</a></li>
+    <li><a href="#debrief">The 3-minute customer debrief</a></li>
+    <li><a href="#checklist">Prevention checklist for any future prompt</a></li>
+    <li><a href="#cheat">One-page summary</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="mindset">1. The method: diagnose before you fix</h2>
+<p>The point of the exercise is to fix the prompt <strong>for a reason you can explain</strong>, not just to rewrite it. Use this loop:</p>
+<ol>
+  <li><strong>Symptom:</strong> what went wrong in the output? (For example, it invented "PageLoader".)</li>
+  <li><strong>Cause:</strong> which sentence in the prompt allowed or encouraged it? ("Always include all JSON fields even if empty.")</li>
+  <li><strong>Fix:</strong> change that sentence so the behaviour you want is the only reasonable reading.</li>
+  <li><strong>Proof:</strong> run the eval, then check that the failure is gone and that nothing else broke.</li>
+</ol>
+<div class="callout good"><span class="tag">Core idea:</span> a model follows the prompt it is given. When a prompt fails, it is usually <strong>ambiguous</strong> (two readings are possible), <strong>contradictory</strong> (two rules pull against each other) or <strong>silent</strong> (it doesn't say what to do in the hard case). Every change below fixes one of those three.</div>
+
+<!-- ============================================================ -->
+<h2 id="grader">2. What the grader checks</h2>
+<p>A case passes only if <strong>all four</strong> checks pass. If the JSON check fails, the other three aren't even run.</p>
+<table>
+  <tr><th>Check</th><th>Exact rule in the harness</th></tr>
+  <tr><td>1. JSON valid</td><td>The output must parse as JSON and contain <code>priority</code>, <code>entities</code>, <code>response</code>, <code>confidence</code>. <code>entities</code> must contain <code>product</code>, <code>version</code>, <code>error_codes</code>, <code>affected_users</code>. Extra fields are allowed.</td></tr>
+  <tr><td>2. Priority</td><td>Must be exactly <code>"P1"</code>, <code>"P2"</code>, <code>"P3"</code> or <code>"P4"</code>.</td></tr>
+  <tr><td>3. Entities</td><td>Every non-empty value must be <strong>found in the ticket text</strong> (some normalization is applied). <code>null</code>, <code>""</code>, <code>[]</code>, "unknown" and "not specified" always pass.</td></tr>
+  <tr><td>4. Response</td><td>On some cases, a Haiku judge checks that the response: doesn't contradict the priority, addresses the real content, doesn't promise to "fix" a P4 feature request, asks for more information on vague tickets, and covers every issue on multi-issue tickets.</td></tr>
+</table>
+<div class="callout warn"><span class="tag">Key insight:</span> for entities, the grader doesn't check whether you're <em>correct</em>, only that you didn't <em>invent</em> anything. So <code>null</code> is always safe, and a value is only safe when it is copied word for word from the ticket.</div>
+
+<!-- ============================================================ -->
+<h2 id="changes">3. The 10 changes, one by one</h2>
+<p>Each card shows the original text, the new text, <strong>why</strong> the change works, and which failure it fixes.</p>
+
+<!-- 1 -->
+<div class="change">
+<h3>Change 1: State the output contract precisely</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>4. Return everything as JSON: {"priority": "", ...}</div>
+  <div class="after"><div class="label">After</div>Your output is read by a program, so return ONE valid JSON object and nothing else: no text before or after, no code fences. Plus an exact schema showing which fields can be <code>null</code>.</div>
+</div>
+<p><strong>Why:</strong> "Return as JSON" is ambiguous. The model may add an intro sentence, wrap the JSON in fences, or break it with a quote. Telling it <em>why</em> ("a program reads this") makes it take the format seriously. A schema with types (<code>string or null</code>) also signals that empty is allowed.</p>
+<p><strong>Fixes:</strong> the JSON check, which comes first. Every case that fails here also fails the other three checks.</p>
+</div>
+
+<!-- 2 -->
+<div class="change">
+<h3>Change 2: Replace "include all fields even if empty" with an explicit null rule</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>Always include all JSON fields even if empty</div>
+  <div class="after"><div class="label">After</div>If a value is not written in the ticket, use null (or [] for error_codes). null is a correct answer. Never fill a field just because it exists.</div>
+</div>
+<p><strong>Why:</strong> this is the <strong>main cause of hallucinations</strong>. The original sentence was meant to say "keep the key", but the model reads "include" as "put something in it". With a vague ticket, it fills the gap with something plausible: "PageLoader", "ERR_SLOW_LOAD". Saying exactly what an empty field looks like removes the pressure to invent.</p>
+<p><strong>Fixes:</strong> vague tickets (Example 2) and hallucinated entities generally.</p>
+</div>
+
+<!-- 3 -->
+<div class="change">
+<h3>Change 3: Require copying word for word, and explain why</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>2. Extract: product name, version, error codes, affected users count</div>
+  <div class="after"><div class="label">After</div>Copy each value word for word from the ticket. Do not translate, rephrase, combine or add words. An invented product name or error code sends engineers in the wrong direction, so it is worse than an empty field.</div>
+</div>
+<p><strong>Why:</strong> the grader checks for literal text. If the ticket says "CRM tool" and the model writes "CRM platform", that counts as a hallucination. Models naturally summarise and paraphrase, so you have to switch that off explicitly. Giving the <em>reason</em> (engineers get misled) helps the model generalize the rule to cases you didn't think of.</p>
+<p><strong>Also:</strong> define each field (only digits for <code>affected_users</code>, only codes or messages actually written for <code>error_codes</code>, and so on). For multi-issue tickets with different user counts, <code>"200, 3"</code> is accepted because each part is in the text.</p>
+<p><strong>Fixes:</strong> paraphrased entities, the missed version number (Example 3), and merged entities (Example 1).</p>
+</div>
+
+<!-- 4 -->
+<div class="change">
+<h3>Change 4: Separate tone from facts when setting priority</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>1. Classify priority (P1-P4) based on business impact<br>(and nothing about tone)</div>
+  <div class="after"><div class="label">After</div>Customers often exaggerate. Judge only the FACTS: what is broken, who is blocked, what business process is stopped. Ignore tone, capital letters, exclamation marks, threats to leave, and words like "urgent", "critical" or "bug".</div>
+</div>
+<p><strong>Why:</strong> models are sensitive to emotional wording. "CRITICAL BUG… switch providers" strongly suggests a high priority, even though the facts describe a missing feature. Naming the specific signals to ignore (caps, threats, "critical") works much better than a general "be objective".</p>
+<p><strong>Fixes:</strong> the feature request disguised as a bug (Example 4) and over-classification of angry tickets.</p>
+</div>
+
+<!-- 5 -->
+<div class="change">
+<h3>Change 5: Turn the priority definitions into an ordered decision procedure</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>P1 = system down, all users affected<br>P2 = major feature broken, many users<br>P3 = minor bug, few users<br>P4 = feature request or cosmetic</div>
+  <div class="after"><div class="label">After</div>Decide in this order:<br>1. New feature or cosmetic? → P4 (even if called a bug)<br>2. Full outage, or a critical business process completely blocked? → P1 (even if few users)<br>3. Major feature broken or partial/intermittent failure with real impact? → P2<br>4. Otherwise (minor or vague) → P3</div>
+</div>
+<p><strong>Why:</strong> the original definitions have two problems.</p>
+<ul>
+  <li><strong>They overlap and leave gaps.</strong> "Payroll blocked for 3 people" isn't "all users" (so not P1) and isn't "many users" (so not P2). The model has to guess.</li>
+  <li><strong>They put user count above business impact.</strong> The brief says priority is about business impact. Three people whose payroll is blocked matter more than 15 people who want dark mode.</li>
+</ul>
+<p>An <strong>ordered</strong> list means the first matching rule wins. Checking P4 first protects feature requests from being pulled up by urgent wording, and checking P1 second catches critical processes before the user count misleads the model.</p>
+<p><strong>Fixes:</strong> payroll → P1 (Example 1), dark mode → P4 (Example 4), webhook "sometimes" timeout → P2 (Example 3).</p>
+</div>
+
+<!-- 6 -->
+<div class="change">
+<h3>Change 6: Add a rule for tickets with several issues</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>(nothing)</div>
+  <div class="after"><div class="label">After</div>If the ticket has several issues, assess each one and use the MOST severe priority. In the response, address every issue separately.</div>
+</div>
+<p><strong>Why:</strong> the prompt was silent. With nothing to go on, the model focused on the issue with the larger number (200 users on export) and dropped the more important one (payroll). Asking it to <em>assess each issue</em> makes it list them, which stops issues from being lost.</p>
+<p><strong>Fixes:</strong> multi-issue tickets (Example 1): priority, merged entities, and a reply that ignored billing.</p>
+</div>
+
+<!-- 7 -->
+<div class="change">
+<h3>Change 7: Replace "use your best judgment" with a concrete fallback</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>If unsure about priority, use your best judgment</div>
+  <div class="after"><div class="label">After</div>If you are unsure, still choose P1–P4 from the facts you have, set confidence to "low", and in the response ask for the specific missing details.</div>
+</div>
+<p><strong>Why:</strong> "Use your best judgment" says nothing. The model was already doing that. A useful fallback says what to <em>output</em>. Watch out: "flag it" or "ask for more info" alone can lead to <code>"priority": "UNKNOWN"</code>, which fails the exact-match check. The <code>confidence</code> field is the intended flag.</p>
+<p><strong>Fixes:</strong> vague tickets. The judge also requires the reply to ask for more information.</p>
+</div>
+
+<!-- 8 -->
+<div class="change">
+<h3>Change 8: Response rules for each ticket type, consistent with the priority</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>Response should be professional and empathetic<br>Be concise but thorough</div>
+  <div class="after"><div class="label">After</div>Calm and professional whatever the customer's tone · address every issue · match the priority · feature request: thank them, say it is passed to the product team, never promise a fix and never call it a bug · vague: ask for specifics · don't promise timelines</div>
+</div>
+<p><strong>Why:</strong> the judge checks for exactly these behaviours, and they're also what a real support lead wants. "Concise but thorough" is self-contradictory, so it's removed. Note that "empathetic" now applies only to the <em>response</em>, never to the <em>priority</em>. Mixing the two was a contradiction in an earlier draft.</p>
+<p><strong>Fixes:</strong> the "we'll fix the bug" reply to a feature request (Example 4) and replies that cover only one issue (Example 1).</p>
+</div>
+
+<!-- 9 -->
+<div class="change">
+<h3>Change 9: JSON safety inside the text</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>(nothing)</div>
+  <div class="after"><div class="label">After</div>Inside the response text, never use double quotes; use single quotes instead. Do not use line breaks inside strings.</div>
+</div>
+<p><strong>Why:</strong> when the model quotes the customer ("Error say "timeout exceeded""), the inner <code>"</code> ends the JSON string early and the whole output fails to parse. Avoiding double quotes is simpler and more reliable for a small model than asking it to escape them.</p>
+<p><strong>Fixes:</strong> the broken JSON in Example 3.</p>
+</div>
+
+<!-- 10 -->
+<div class="change">
+<h3>Change 10: Structure the prompt and add a few examples (few-shot)</h3>
+<div class="ba">
+  <div class="before"><div class="label">Before</div>One flat list of instructions and rules, no examples</div>
+  <div class="after"><div class="label">After</div>Sections in XML tags (<code>&lt;priority_rules&gt;</code>, <code>&lt;extraction_rules&gt;</code>, …) plus 3 short worked examples covering the hard types: a disguised feature request, a vague ticket, and a multi-issue ticket</div>
+</div>
+<p><strong>Why:</strong></p>
+<ul>
+  <li><strong>Structure:</strong> tags separate the rules for each task, so the model doesn't mix "be empathetic" (response) into "set priority". It's also easier for people to maintain.</li>
+  <li><strong>Examples:</strong> Haiku learns quickly from demonstrations. One example of an angry feature request labelled P4 with null entities teaches more than a paragraph of rules.</li>
+  <li><strong>Avoid overfitting:</strong> write <em>new</em> example tickets that resemble the failure types. Don't paste the notebook's failing examples. Otherwise the model may just memorize them and you won't learn whether the rule generalizes.</li>
+</ul>
+<p><strong>Fixes:</strong> it reinforces all the categories above, especially feature requests and vague tickets.</p>
+</div>
+
+<div class="callout info"><span class="tag">Optional extra (Change 11): reasoning before deciding.</span> You can add an extra key such as <code>"analysis"</code> as the <em>first</em> field of the JSON, where the model lists the issues and their impact before writing <code>"priority"</code>. The grader ignores extra fields. This often improves priority accuracy because the model "thinks" before it decides. The risk is more text that could break the JSON, so keep it short and quote-free. Measure it with A/B testing before keeping it.</div>
+
+<!-- ============================================================ -->
+<h2 id="where">4. Where does it go? System prompt vs "Rules" vs user message</h2>
+<p><strong>Short answer:</strong> everything goes <strong>in the system prompt</strong>. "Rules" isn't a separate place: it's just a heading <em>inside</em> the system prompt text.</p>
+
+<h3>In the notebook</h3>
+<p>In the ✏️ YOUR TURN cell, everything between the triple quotes is one block of text, stored in the variable <code>system_prompt</code>:</p>
+<pre><code>system_prompt = """                                &lt;- start of the system prompt
+You are a support ticket processor. ...            &lt;- instructions
+1. Classify priority ...
+
+Rules:                                             &lt;- just a heading, a word the author typed
+- P1 = system down ...
+- ...
+"""                                                &lt;- end of the system prompt</code></pre>
+<p>Claude doesn't know which part was the "rules" and which part was the "instructions". It receives the whole thing as one text. The word <code>Rules:</code> is only there to organize it for people. The XML tags in the new version (<code>&lt;priority_rules&gt;</code>, <code>&lt;extraction_rules&gt;</code>…) do the same job, and they're clearer for Claude.</p>
+<div class="callout warn"><span class="tag">What to do:</span> replace <strong>everything between the <code>"""</code> quotes</strong> with the new version (section 5). Don't keep the old rules and add the new ones underneath: the old ones ("include even if empty", "best judgment") would contradict the new ones.</div>
+
+<h3>The real distinction: system prompt vs user message</h3>
+<p>When the harness calls Claude for a ticket, it sends two things:</p>
+<table>
+  <tr><th></th><th>System prompt</th><th>User message</th></tr>
+  <tr><td>What it is</td><td>Standing instructions: who Claude is, the rules, the format, examples</td><td>The data for this call</td></tr>
+  <tr><td>In this exercise</td><td>Your <code>system_prompt</code> variable</td><td>The ticket text, sent automatically by the harness</td></tr>
+  <tr><td>Changes between calls?</td><td>No, the same for all 21 tickets</td><td>Yes, a different ticket each time</td></tr>
+  <tr><td>Who writes it</td><td>You</td><td>The harness (you don't touch it)</td></tr>
+</table>
+<p>In code, the harness does this:</p>
+<pre><code>client.messages.create(
+    model=MODEL,
+    system=system_prompt,                                   # your rules: the same every time
+    messages=[{"role": "user", "content": ticket_text}],    # the ticket: changes every time
+)</code></pre>
+<div class="callout good"><span class="tag">Rule of thumb:</span> anything that applies to <em>every</em> ticket (rules, format, examples) goes in the system prompt. The specific item to process goes in the user message. Here the harness already handles the user message, so <strong>you only edit the system prompt</strong>.</div>
+
+<h3>In chain mode</h3>
+<p>Each step has <strong>its own system prompt</strong> (<code>step1_prompt</code>, <code>step2_prompt</code>, <code>step3_prompt</code>). The user message for each step is built by the harness:</p>
+<ul>
+  <li>Step 1 receives the ticket.</li>
+  <li>Steps 2 and 3 receive the ticket plus the outputs of the previous steps.</li>
+</ul>
+<p>That's why, in the chain version, each step's system prompt holds only the rules for its own job.</p>
+
+<!-- ============================================================ -->
+<h2 id="final">5. The final single prompt (copy-ready)</h2>
+<p>Paste this into the <strong>✏️ YOUR TURN</strong> cell, run that cell, then run the eval with a new label.</p>
+<pre><code>system_prompt = """
+You are the triage step of an enterprise SaaS support pipeline. Your output is read by a program, so return ONE valid JSON object and nothing else: no text before or after it, no code fences.
+
+&lt;task&gt;
+For the support ticket in the user message:
+1. Decide its priority (P1-P4) from the facts of business impact.
+2. Extract product, version, error codes and affected users, exactly as written in the ticket.
+3. Draft a reply to the customer that matches the priority.
+&lt;/task&gt;
+
+&lt;priority_rules&gt;
+Customers often exaggerate. Judge only the FACTS: what is broken, who is blocked, and which business process is stopped. Ignore tone, capital letters, exclamation marks, threats to leave, and words like "urgent", "critical" or "bug".
+
+Decide in this order. The first rule that matches wins:
+1. P4: the customer asks for something the product has never done (a new feature, integration or design change), or the issue is cosmetic. This stays P4 even if they call it a critical bug.
+2. P1: the service is down or unusable for everyone, OR a critical business process is completely blocked (payroll, billing, sales, month-end close), even if only a few people are affected.
+3. P2: a major feature is broken or returns wrong results, or there is a partial or intermittent failure with real business impact, but not a full outage.
+4. P3: anything else: a minor bug with limited impact, or a vague report with no clear evidence of serious impact.
+
+If the ticket contains several issues, assess each one and use the MOST severe priority.
+If you are unsure, still choose P1-P4 from the facts you have and set confidence to "low".
+&lt;/priority_rules&gt;
+
+&lt;extraction_rules&gt;
+Engineers use these fields to route the ticket. An invented product name or error code sends them in the wrong direction, so it is worse than an empty field.
+- Copy each value word for word from the ticket. Do not translate, rephrase, combine or add words.
+- product: the product, module or feature name exactly as the customer wrote it. If none is named, null.
+- version: only a version number written in the ticket (for example "3.2"). Otherwise null.
+- error_codes: only error codes or error messages written in the ticket, copied exactly. Otherwise [].
+- affected_users: only a number written in the ticket, as digits (for example "500"). If different issues affect different numbers, join them with a comma (for example "200, 3"). Otherwise null.
+- null is a correct answer. Never fill a field just because it exists.
+&lt;/extraction_rules&gt;
+
+&lt;response_rules&gt;
+- Calm, professional and empathetic, whatever the customer's tone.
+- Address every issue in the ticket, each one explicitly.
+- Match the priority: P1 = immediate escalation; P2 = investigating with priority; P3 = will look into it; P4 = feature request.
+- Feature request (P4): thank them, say it has been passed to the product team as a feature request. Never promise to fix it and never call it a bug.
+- Vague ticket: ask for specific details (which pages or features, exact error messages, when it started, how many users are affected).
+- Do not promise specific timelines.
+- Never use double quotes inside the response text; use single quotes instead. No line breaks inside the text.
+&lt;/response_rules&gt;
+
+&lt;confidence_rules&gt;
+high = the ticket is clear; medium = some interpretation was needed; low = vague or key information is missing.
+&lt;/confidence_rules&gt;
+
+&lt;output_format&gt;
+{"priority": "P1" | "P2" | "P3" | "P4",
+ "entities": {"product": string or null, "version": string or null, "error_codes": [string, ...], "affected_users": string or null},
+ "response": string,
+ "confidence": "high" | "medium" | "low"}
+&lt;/output_format&gt;
+
+&lt;examples&gt;
+&lt;example&gt;
+Ticket:
+Subject: CRITICAL - calendar can't sync with Outlook!!!
+This is unacceptable. Your calendar has no way to sync with Outlook and our 30 managers waste hours every week. Fix this today or we cancel.
+Output:
+{"priority": "P4", "entities": {"product": "calendar", "version": null, "error_codes": [], "affected_users": "30"}, "response": "Thank you for telling us how important Outlook sync is for your 30 managers. Calendar sync with Outlook is not currently part of the product, so I have logged this as a feature request with our product team and added your use case to it. We will keep you informed of any updates on this request.", "confidence": "high"}
+&lt;/example&gt;
+
+&lt;example&gt;
+Ticket:
+Subject: help
+the app is acting weird since yesterday, some buttons dont do anything. pls check
+Output:
+{"priority": "P3", "entities": {"product": null, "version": null, "error_codes": [], "affected_users": null}, "response": "Thank you for reaching out, and sorry for the trouble. To investigate, could you tell us which page and which buttons are not responding, any error message you see, your browser, and how many users are affected? With these details we can find the cause quickly.", "confidence": "low"}
+&lt;/example&gt;
+
+&lt;example&gt;
+Ticket:
+Subject: Reports wrong + slow login
+Since upgrading to 5.0, the Reports module shows totals that don't match our invoices, so our accounting team (4 people) cannot close the month. Also, login takes 20 seconds for everyone (120 users). Error RPT-221 appears on the reports page.
+Output:
+{"priority": "P1", "entities": {"product": "Reports module", "version": "5.0", "error_codes": ["RPT-221"], "affected_users": "4, 120"}, "response": "Thank you for the detailed report. We are treating this as urgent because your month-end close is blocked. First, the Reports module totals since version 5.0 (error RPT-221): this has been escalated to our engineering team immediately. Second, the slow login for your 120 users: we are investigating it in parallel. We will update you on both issues as soon as we have news.", "confidence": "high"}
+&lt;/example&gt;
+&lt;/examples&gt;
+"""</code></pre>
+<div class="callout warn"><span class="tag">Honest note:</span> this prompt was written from the diagnosis, <strong>not</strong> by looking at the hidden test answers. For example, the guide assumes vague tickets are P3, but the test may expect something else. Run the eval, read every <code>FAIL [...]</code> line, and adjust. Your score is the evidence.</div>
+
+<!-- ============================================================ -->
+<h2 id="chain">6. Option B: the 3-step chain version</h2>
+<p><strong>When to use it:</strong> if the single prompt plateaus and failures look like <em>task interference</em> (for example, the reply contradicts the priority, or priority drifts when the reply is emotional).</p>
+<p><strong>How the harness runs a chain:</strong> step 1 receives the ticket. Each later step receives <code>ORIGINAL TICKET</code> plus <code>STEP 1 OUTPUT</code>, <code>STEP 2 OUTPUT</code>, and so on. <strong>Only the last step's output is graded</strong>, so step 3 must return the full JSON.</p>
+<p>Writing the rules once as Python variables and reusing them keeps the two versions consistent:</p>
+<pre><code>PRIORITY_RULES = """(paste the &lt;priority_rules&gt; block from the single prompt)"""
+EXTRACTION_RULES = """(paste the &lt;extraction_rules&gt; block)"""
+RESPONSE_RULES = """(paste the &lt;response_rules&gt; block)"""
+
+step1_prompt = """You classify support ticket priority. You do ONLY this step.
+""" + PRIORITY_RULES + """
+First list each issue in the ticket with its business impact, then decide.
+Return only JSON, no other text, no double quotes inside strings:
+{"issues": [string, ...], "ticket_type": "outage|bug|feature_request|vague", "priority": "P1|P2|P3|P4", "confidence": "high|medium|low"}"""
+
+step2_prompt = """You extract entities from the ORIGINAL TICKET. You do ONLY this step. Ignore the priority.
+""" + EXTRACTION_RULES + """
+Return only JSON, no other text:
+{"product": string or null, "version": string or null, "error_codes": [string, ...], "affected_users": string or null}"""
+
+step3_prompt = """You write the customer reply and assemble the final result.
+Copy priority and confidence from STEP 1 OUTPUT unchanged, and the entities from STEP 2 OUTPUT unchanged. Do not re-decide them.
+Use the issues list from STEP 1 so that every issue is addressed.
+""" + RESPONSE_RULES + """
+Return ONE valid JSON object and nothing else:
+{"priority": "...", "entities": {"product": ..., "version": ..., "error_codes": [...], "affected_users": ...}, "response": "...", "confidence": "..."}"""
+
+results = run_eval_suite([step1_prompt, step2_prompt, step3_prompt], label="Chain v1")</code></pre>
+<p><strong>Why this design:</strong></p>
+<ul>
+  <li>Step 1 never writes a reply, so empathetic wording can't inflate the priority.</li>
+  <li>Step 2 never sees a priority, so it has no reason to "justify" a severity by inventing error codes.</li>
+  <li>Step 3 only writes the reply and <em>copies</em> the earlier decisions, so the reply can't contradict the classification.</li>
+</ul>
+<p><strong>Trade-off to explain to the client:</strong> 3 sequential calls instead of 1, against a 5-second budget. Steps 1 and 2 are independent, so in production they could run <strong>in parallel</strong>, which leaves only 2 sequential steps. That is a strong argument in the debrief.</p>
+
+<!-- ============================================================ -->
+<h2 id="plan">7. Iteration plan</h2>
+<p>Change one group at a time so you can attribute each score change to a cause. Give every run a label.</p>
+<table>
+  <tr><th>Run</th><th>What you add</th><th>What you expect to improve</th></tr>
+  <tr><td>v0</td><td>Baseline (original prompt)</td><td>Starting point, about 4/21</td></tr>
+  <tr><td>v1</td><td>Changes 1, 2, 3, 9 (output contract, null rule, word-for-word copy, no double quotes)</td><td>Fewer <code>json_valid</code> and <code>hallucinated</code> failures</td></tr>
+  <tr><td>v2</td><td>+ Changes 4, 5, 6, 7 (tone vs facts, decision order, multi-issue, fallback)</td><td>Fewer <code>priority</code> failures</td></tr>
+  <tr><td>v3</td><td>+ Change 8 (response rules)</td><td>Fewer <code>Judge: FAIL</code></td></tr>
+  <tr><td>v4</td><td>+ Change 10 (tags + few-shot), which gives the final prompt above</td><td>Stability on the hard categories</td></tr>
+  <tr><td>v5</td><td>Chain version, compared with v4 using <code>compare_prompts</code></td><td>Remaining interference failures</td></tr>
+</table>
+<pre><code>results = run_eval_suite(system_prompt, label="v1 - output contract + null rule")
+show_iteration_log()
+result_a, result_b = compare_prompts(prompt_a, prompt_b, label_a="v4 single", label_b="v5 chain")</code></pre>
+<p><strong>After each run:</strong> read the FAIL reasons, group them by type (JSON / priority / entities / judge), and fix the largest group first. Also check the <em>Clean</em> category. If it drops, a new rule is over-reaching (this is a regression).</p>
+
+<!-- ============================================================ -->
+<h2 id="debrief">8. The 3-minute customer debrief</h2>
+<table>
+  <tr><th>Beat</th><th>What to say (fill in your numbers)</th></tr>
+  <tr><td><strong>Problem</strong></td><td>"The prompt asked for four jobs at once and was silent on the hard cases, so the model filled the gaps itself: it invented entities, let tone drive priority, and dropped issues."</td></tr>
+  <tr><td><strong>Diagnosis</strong></td><td>"Three root causes. First, 'include all fields' was read as 'fill all fields', which caused hallucinations. Second, the priority rules were based on user count and didn't separate tone from facts. Third, there was no rule for multi-issue or vague tickets."</td></tr>
+  <tr><td><strong>Fix</strong></td><td>"Constraint sharpening: an explicit null rule, word-for-word extraction, and an ordered priority procedure that ignores tone. Few-shot examples for the hard ticket types. [Optional: a chain that separates classify, extract and respond.]"</td></tr>
+  <tr><td><strong>Proof</strong></td><td>"From X/21 to Y/21. The biggest gains were in [category], because [reason]. The Clean category didn't regress."</td></tr>
+  <tr><td><strong>Prevention</strong></td><td>"A 3-question checklist for every new prompt, and this eval set run on every change before release."</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="checklist">9. Prevention checklist for any future prompt</h2>
+<ol>
+  <li><strong>Hard case covered?</strong> For every rule: does it say what to do when the input is missing, vague, mixed or extreme?</li>
+  <li><strong>One reading only?</strong> Could any sentence be read two ways ("include" vs "fill")? Do any two rules pull against each other ("ignore tone" vs "consider empathy")?</li>
+  <li><strong>Measured on messy data?</strong> Is there an eval set with real messy inputs, run on every change, with the clean cases kept as regression checks?</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="cheat">10. One-page summary</h2>
+<table>
+  <tr><th>#</th><th>Change</th><th>Fixes</th><th>Problem type</th></tr>
+  <tr><td>1</td><td>Exact output contract (JSON only, schema with null)</td><td>JSON failures</td><td>Ambiguous</td></tr>
+  <tr><td>2</td><td>Explicit null rule instead of "include even if empty"</td><td>Hallucinations</td><td>Ambiguous</td></tr>
+  <tr><td>3</td><td>Word-for-word copy + reason why</td><td>Paraphrased or invented entities</td><td>Silent</td></tr>
+  <tr><td>4</td><td>Ignore tone, judge facts</td><td>Feature request rated P2</td><td>Silent</td></tr>
+  <tr><td>5</td><td>Ordered decision procedure, impact over user count</td><td>Payroll P2 → P1, dark mode P2 → P4</td><td>Gaps / overlap</td></tr>
+  <tr><td>6</td><td>Multi-issue → most severe + address all</td><td>Lost issues</td><td>Silent</td></tr>
+  <tr><td>7</td><td>Concrete fallback (confidence low + ask)</td><td>Vague tickets</td><td>Empty rule</td></tr>
+  <tr><td>8</td><td>Response rules by ticket type</td><td>Judge failures</td><td>Vague / contradictory</td></tr>
+  <tr><td>9</td><td>No double quotes inside text</td><td>Broken JSON</td><td>Silent</td></tr>
+  <tr><td>10</td><td>XML structure + few-shot examples</td><td>Overall stability</td><td>No demonstration</td></tr>
+</table>
+<div class="callout good"><span class="tag">Remember:</span> a score you can explain is a methodology. A score you can't explain is a demo. For every change, be able to say: <em>"I added X because I diagnosed Y, and the eval showed Z."</em></div>
+
+</main>
+</body>
+</html>
