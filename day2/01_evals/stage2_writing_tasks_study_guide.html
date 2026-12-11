@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals · Stage 2 study guide — writing good tasks</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --ink: #1f1e1d; --muted: #6b6a66; --line: #e6e3da;
+    --accent: #c96442; --accent-soft: #f6e7df; --pass: #2f7d4f; --pass-soft: #e3f1e8;
+    --fail: #b3261e; --fail-soft: #f8e1df; --code-bg: #f3f1ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b19; --card: #262522; --ink: #ecebe6; --muted: #a3a199; --line: #3a3935;
+      --accent: #e08a68; --accent-soft: #3a2a22; --pass: #7cc79a; --pass-soft: #1f3327;
+      --fail: #f08b84; --fail-soft: #3d2220; --code-bg: #2e2d29;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .key { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+        font-size: 0.85rem; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; }
+  .pass { color: var(--pass); font-weight: 600; }
+  .fail { color: var(--fail); font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .tag.pass { background: var(--pass-soft); }
+  .tag.fail { background: var(--fail-soft); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .flow .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .flow .box b { display: block; }
+  .flow .box span { color: var(--muted); font-size: 0.85rem; }
+  .flow .arrow { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+  .before h4, .after h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .before { border-top: 3px solid var(--fail); }
+  .after  { border-top: 3px solid var(--pass); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Evals · Stage 2: writing good tasks</h1>
+  <p class="sub">Study guide for the <code>day2/01_evals</code> build-along. Most of the skill of evals lies in the <em>tasks</em>, not the code. This guide shows, with real runs on the <code>boutique</code> agent, how badly written tasks mislead you, and how a well-designed task set exposes what a small suite hides.</p>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#what">What makes a good task</a></li>
+    <li><a href="#anatomy">Anatomy of a task</a></li>
+    <li><a href="#bad">Problem 1: badly written tasks</a></li>
+    <li><a href="#coverage">Problem 2: coverage gaps</a></li>
+    <li><a href="#malformed">Problem 3: malformed tasks</a></li>
+    <li><a href="#fixes">The fixes (notebook cell 14)</a></li>
+    <li><a href="#after">Results with the new task set</a></li>
+    <li><a href="#quiz">Quiz with answers</a></li>
+    <li><a href="#remember">Key ideas to remember</a></li>
+    <li><a href="#next">Next steps</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="what">1. What makes a good task</h2>
+<p>A task is a <strong>question plus a precise definition of "correct"</strong>. A good task makes two promises:</p>
+<div class="grid2">
+  <div class="card"><span class="tag pass">No false passes</span><br>If the agent is wrong, the task fails. A task that passes a wrong answer gives you <strong>false confidence</strong>, which is the most dangerous outcome.</div>
+  <div class="card"><span class="tag fail">No false failures</span><br>If the agent is right, the task passes. A task that fails a correct answer sends you <strong>chasing bugs that don't exist</strong> and teaches you to distrust the eval.</div>
+</div>
+<div class="card">
+  <strong>Five design rules</strong>
+  <ol>
+    <li><strong>Compute the expected value from the source data</strong> (the catalog), never type it from memory.</li>
+    <li><strong>Check the answer and the grounding.</strong> The answer is in the text (<code>response_*</code>), and the agent used its tools (<code>tool_use</code>).</li>
+    <li><strong>Pin tool arguments only when the argument is what you're testing</strong> (for example, the hyphen in <code>t-shirt</code>). Otherwise check only that the tool was called.</li>
+    <li><strong>Cover a range, not just the happy path:</strong> easy cases, edge cases (spelling, case, synonyms, products not in the catalog), multi-step cases, open-ended cases and negative cases.</li>
+    <li><strong>Give every task a category</strong>, so the results show <em>where</em> the agent is weak.</li>
+  </ol>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="anatomy">2. Anatomy of a task</h2>
+<pre><code>{
+    "id": "total_shirts_belts",                       # unique, descriptive
+    "description": "Multi-lookup + math: 3 shirts + 2 belts = 139.95",
+    "query": "3 shirts and 2 belts, what's my total?",  # exactly what the user types
+    "category": "multi_tool",                          # for the per-category breakdown
+    "graders": [
+        {"type": "response_numeric",                   # the ANSWER: 3 x 29.99 + 2 x 24.99
+         "checks": [{"value": 139.95, "tolerance": 0.01}]},
+        {"type": "tool_use",                           # the GROUNDING: prices looked up, math by the tool
+         "checks": [{"tool_name": "get_product"}, {"tool_name": "calculate"}]},
+    ],
+}</code></pre>
+<p class="muted">A task passes only if every check from every grader passes. Each extra check makes the task stricter, so add one only when it tests something you actually care about.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="bad">3. Problem 1: badly written tasks</h2>
+<p>Four flawed tasks plus two well-written ones, each run 3 times against the <strong>original</strong> agent and the <strong>fixed</strong> agent from Stage 1. These are real runs on Claude Haiku 4.5.</p>
+<table>
+  <tr><th>Task</th><th>Flaw</th><th class="num">Original agent</th><th class="num">Fixed agent</th><th>What it tells you</th></tr>
+  <tr><td><code>typo_expected</code></td><td>Expects <strong>193.95</strong> instead of 139.95</td><td class="num fail">0/3</td><td class="num fail">0/3</td><td>Fails even when the answer is perfect: a <strong>false failure</strong></td></tr>
+  <tr><td><code>too_loose</code></td><td>Only checks that the word <code>"jacket"</code> appears</td><td class="num pass">3/3</td><td class="num pass">3/3</td><td>Passes an agent that <strong>never computed anything</strong>: a <strong>false pass</strong></td></tr>
+  <tr><td><code>too_strict</code></td><td>Pins <code>calculate(*, 3, 29.99)</code></td><td class="num fail">0/3</td><td class="num fail">0/3</td><td>Fails a correct answer because the agent wrote <code>29.99 × 3</code></td></tr>
+  <tr><td><code>too_strict_discount</code></td><td>Pins <code>calculate(*, 89.99, 0.8)</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>Passes only because the Stage 1 prompt <em>told</em> the agent to use × 0.8. A valid path such as 89.99 − 18.00 would fail.</td></tr>
+  <tr><td><code>good_total</code></td><td>139.95 + "a tool was called"</td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>Fair: fails the broken agent, passes the fixed one</td></tr>
+  <tr><td><code>good_discount</code></td><td>71.99 + <code>get_product(jacket)</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>Fair: fails the broken agent, passes the fixed one</td></tr>
+</table>
+
+<h3>Evidence: the false pass (<code>too_loose</code>, original agent)</h3>
+<pre><code>Query:    What's 20% off a jacket?
+Response: I'd be happy to help you calculate 20% off a jacket! However, I need to know
+          the original price of the jacket first. Could you please tell me the price?
+Tools:    (none)
+Grade:    + response_contains: Found 'jacket' in response     =&gt; PASS (3/3)</code></pre>
+<p>The agent didn't look anything up, didn't compute anything, and asked the customer for a price it should know, yet the task passed every time. A dashboard showing this task as "100%" would be lying.</p>
+
+<h3>Evidence: the false failure (<code>too_strict</code>, fixed agent)</h3>
+<pre><code>Response: Your total for 3 shirts and 2 belts is **$139.95**.
+Tools:    get_product(shirt), get_product(belt),
+          calculate(*, 29.99, 3), calculate(*, 24.99, 2), calculate(+, 89.97, 49.98)
+Grade:    + response_numeric: Found 139.95
+          - tool_use: 'calculate' not called with {'op': '*', 'input1': 3, 'input2': 29.99}   =&gt; FAIL (0/3)</code></pre>
+<p>The answer is correct, the agent used its tools for everything, and the math is right. It failed only because it wrote <code>29.99 × 3</code> instead of <code>3 × 29.99</code>. <strong>Pinning a call sequence tests the path, not the result.</strong></p>
+
+<h3>Evidence: no grounding check, so a made-up price passes</h3>
+<p>A mock agent that answers <em>"Jeans cost $49.99."</em> with no tool call:</p>
+<table>
+  <tr><th>Task</th><th>Checks</th><th class="num">Result</th></tr>
+  <tr><td><code>ungrounded_jeans</code></td><td><code>response_contains "49.99"</code> only</td><td class="num pass">PASS</td></tr>
+  <tr><td><code>grounded_jeans</code></td><td>The same, plus <code>tool_use get_product(jeans)</code></td><td class="num fail">FAIL</td></tr>
+</table>
+<p>The answer was right by luck. On the day prices change, the ungrounded task keeps passing while the agent quotes stale prices.</p>
+
+<h3>Evidence: a missing category hides the breakdown</h3>
+<pre><code>By category:
+  : 1/1 (100%)                 &lt;-- task with no "category": an unnamed bucket
+  product_lookup: 1/1 (100%)</code></pre>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="coverage">4. Problem 2: coverage gaps (a 100% that means nothing)</h2>
+<p>Suppose the suite contained only three happy-path lookups (jeans, hat, dress). Here is the same agent on those three, then on six <strong>unseen</strong> queries that weren't part of Stage 1 (3 runs each).</p>
+<table>
+  <tr><th>Task</th><th>Type</th><th class="num">Original agent</th><th class="num">Fixed agent</th></tr>
+  <tr><td><code>price_jeans</code></td><td>happy path</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_hat</code></td><td>happy path</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_dress</code> ("What does the dress cost?")</td><td>happy path</td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>discount_15_sneakers</code> → 63.74</td><td>unseen</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>hoodies_hat</code> → 109.97</td><td>unseen</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>socks_bulk</code> → 99.90</td><td>unseen</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>tees_synonym</code> → 24.99</td><td>unseen</td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>upper_case</code> ("SHIRT PRICE")</td><td>unseen</td><td class="num">2/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>piano_negative</code></td><td>unseen, negative</td><td class="num fail">0/3</td><td class="num fail">0/3 ⚠</td></tr>
+</table>
+
+<div class="key">
+  <strong>Three surprises worth studying</strong>
+  <ol>
+    <li><strong>The original agent is better than the Stage 1 suite suggested.</strong> It failed "20% off a <em>jacket</em>" every time, yet passed "15% off <em>sneakers</em>" every time (it looked up the price and called <code>calculate</code> twice). The failure depends on the phrasing, not just the skill. Only a range of tasks reveals that; five tasks can't.</li>
+    <li><strong>"What does the dress cost?" broke the original agent 0/3</strong>, while "How much is a hat?" passed 3/3. Its reply was <em>"Which dress are you asking about? (a specific brand, style...)"</em>. Small wording changes matter, which is why phrasing should vary across tasks.</li>
+    <li><strong>The piano task fails even for the fixed agent. That's a task bug, not an agent bug.</strong> The check was <code>response_contains "not"</code>, and the agent answered <em>"We <strong>don't</strong> sell pianos at our boutique."</em>, which is correct but doesn't contain the word "not". Negative tasks can't be graded fairly with a string match, so they move to the LLM judge in <a href="stage3_graders_study_guide.html">Stage 3</a>.</li>
+  </ol>
+</div>
+
+<h3>Evidence: the same phrasing gives different behavior (<code>upper_case</code>, original agent)</h3>
+<div class="grid2">
+  <div class="card after"><h4>Runs 1–2: PASS</h4>
+<pre><code>get_product('shirt') -&gt; 29.99
+"The price of a shirt is $29.99."</code></pre></div>
+  <div class="card before"><h4>Run 3: FAIL</h4>
+<pre><code>get_product('SHIRT') -&gt; Error: 'SHIRT'
+"Could you provide the brand name
+ (e.g., Nike, Adidas)..."</code></pre></div>
+</div>
+<p>This is a <strong>flaky</strong> task: sometimes the model lower-cases the name itself, sometimes it doesn't. Without this task you'd never know that the original <code>get_product</code> is case-sensitive.</p>
+
+<h3>Did the Stage 1 fixes overfit?</h3>
+<p>The Stage 1 fixes were written while looking at five specific tasks, so the risk was that they only worked on those five. On the unseen tasks (other products, other percentages, synonyms, upper case), the fixed agent scored <strong>3/3 on every one</strong>, apart from the piano task, whose grader was at fault. The fixes generalize. That's exactly what unseen tasks are for.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="malformed">5. Problem 3: malformed tasks fail silently</h2>
+<p>A typo in a grader name, such as <code>"response_contain"</code> without the final "s", doesn't crash anything. The runner records it and the task simply fails:</p>
+<pre><code>[FAIL] price_hat
+  - response_contain: Unknown grader: response_contain</code></pre>
+<p>In a 50-task suite, that line is easy to miss. You'd lose a test and think the agent was failing. The fix is to <strong>validate tasks before spending any API calls</strong>. Here is the validator on three malformed tasks:</p>
+<pre><code>price_hat: missing or empty 'description'
+price_hat: duplicate id
+price_hat: unknown grader type 'response_contain'
+total_x: tool_use check needs a 'tool_name': 'calculate'
+total_x: grader 'response_numeric' has no checks</code></pre>
+<p>On the final task set (11 deterministic + 5 judge tasks), it reports <strong>0 problems</strong>.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="fixes">6. The fixes (notebook cell 14)</h2>
+<p>Cell 14 now contains the reference task, the four string-gradable required queries, and six unseen variants. "What do you sell?" and the negative queries are in the judge task list (cell 24). See <a href="stage3_graders_study_guide.html">Stage 3</a>.</p>
+<table>
+  <tr><th>Task</th><th>Category</th><th>Answer check</th><th>Grounding check</th></tr>
+  <tr><td><code>price_jeans</code></td><td>product_lookup</td><td>contains 49.99</td><td>get_product(<strong>jeans</strong>)</td></tr>
+  <tr><td><code>price_tshirt</code></td><td>product_lookup</td><td>contains 24.99</td><td>get_product(<strong>t-shirt</strong>), pinned because the hyphen is the thing being tested</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>edge_case</td><td>contains "sneakers" and "74.99"</td><td>get_product called</td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td>multi_tool</td><td>139.95 ± 0.01</td><td>get_product + calculate, any arguments</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>multi_tool</td><td>71.99 ± 0.01</td><td>get_product(<strong>jacket</strong>); the calculation path is free</td></tr>
+  <tr><td><code>price_dress</code></td><td>product_lookup</td><td>contains 59.99</td><td>get_product called</td></tr>
+  <tr><td><code>upper_case_shirt</code></td><td>edge_case</td><td>contains 29.99</td><td>get_product called</td></tr>
+  <tr><td><code>tees_synonym</code></td><td>edge_case</td><td>contains 24.99</td><td>get_product called</td></tr>
+  <tr><td><code>discount_15_sneakers</code></td><td>multi_tool</td><td>63.74 ± 0.01</td><td>get_product + calculate</td></tr>
+  <tr><td><code>hoodies_and_hat</code></td><td>multi_tool</td><td>109.97 ± 0.01</td><td>get_product + calculate</td></tr>
+  <tr><td><code>socks_bulk</code></td><td>multi_tool</td><td>99.90 ± 0.01</td><td>get_product + calculate</td></tr>
+</table>
+
+<details open>
+  <summary>Example: the jacket task, with the reasoning in comments</summary>
+<pre><code># 4. "20% off a jacket" — 89.99 x 0.8 = 71.992 -&gt; 71.99. Pin the product (it must
+#    look the jacket up), not the calculation path (x0.8 and 89.99-18.00 are both valid).
+{
+    "id": "jacket_discount",
+    "description": "Percentage discount: 20% off jacket = 71.99",
+    "query": "What's 20% off a jacket?",
+    "category": "multi_tool",
+    "graders": [
+        {"type": "response_numeric", "checks": [{"value": 71.99, "tolerance": 0.01}]},
+        {"type": "tool_use", "checks": [{"tool_name": "get_product", "arguments": {"product": "jacket"}}]},
+    ],
+},</code></pre>
+</details>
+
+<details>
+  <summary>The task validator (also in cell 14, runs when the cell runs)</summary>
+<pre><code>def validate_tasks(task_list, known_graders=("response_contains", "response_numeric", "tool_use", "llm_judge")):
+    problems, seen = [], set()
+    for i, t in enumerate(task_list):
+        tid = t.get("id", f"&lt;task #{i}&gt;")
+        for field in ("id", "description", "query", "category", "graders"):
+            if not t.get(field):
+                problems.append(f"{tid}: missing or empty '{field}'")
+        if tid in seen:
+            problems.append(f"{tid}: duplicate id")
+        seen.add(tid)
+        for g in t.get("graders", []):
+            if g.get("type") not in known_graders:
+                problems.append(f"{tid}: unknown grader type '{g.get('type')}'")
+            if not g.get("checks"):
+                problems.append(f"{tid}: grader '{g.get('type')}' has no checks")
+            for c in g.get("checks", []):
+                if g.get("type") == "tool_use" and not (isinstance(c, dict) and "tool_name" in c):
+                    problems.append(f"{tid}: tool_use check needs a 'tool_name': {c!r}")
+                if g.get("type") == "response_numeric" and not (isinstance(c, (int, float)) or (isinstance(c, dict) and "value" in c)):
+                    problems.append(f"{tid}: response_numeric check needs a number or {{'value': ...}}: {c!r}")
+    return problems</code></pre>
+</details>
+
+<details>
+  <summary>How the expected values were computed (from the catalog)</summary>
+<pre><code>3 shirts + 2 belts   = 3 x 29.99 + 2 x 24.99 = 89.97 + 49.98 = 139.95
+20% off jacket       = 89.99 x 0.80 = 71.992                 -&gt; 71.99
+15% off sneakers     = 74.99 x 0.85 = 63.7415                -&gt; 63.74
+2 hoodies + 1 hat    = 2 x 44.99 + 19.99 = 89.98 + 19.99    = 109.97
+10 pairs of socks    = 10 x 9.99                             =  99.90</code></pre>
+</details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="after">7. Results with the new task set</h2>
+<p>The 11 tasks in cell 14, 3 runs each, on Claude Haiku 4.5:</p>
+<div class="grid2">
+  <div class="card stat"><div class="label">Original agent</div><div class="big fail">19/33 · 58%</div><div class="label">11 tasks × 3 runs</div></div>
+  <div class="card stat"><div class="label">Fixed agent (Stage 1)</div><div class="big pass">33/33 · 100%</div><div class="label">11 tasks × 3 runs</div></div>
+</div>
+<table>
+  <tr><th>Task</th><th>Category</th><th class="num">Original</th><th class="num">Fixed</th></tr>
+  <tr><td><code>price_jeans</code></td><td>product_lookup</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_tshirt</code></td><td>product_lookup</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_dress</code></td><td>product_lookup</td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>edge_case</td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>upper_case_shirt</code></td><td>edge_case</td><td class="num">2/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>tees_synonym</code></td><td>edge_case</td><td class="num">1/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td>multi_tool</td><td class="num">1/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>multi_tool</td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>discount_15_sneakers</code></td><td>multi_tool</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>hoodies_and_hat</code></td><td>multi_tool</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>socks_bulk</code></td><td>multi_tool</td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+</table>
+
+<div class="key">
+  <strong>Read the numbers critically.</strong>
+  <ul>
+    <li><strong>58%, not 40%.</strong> With a wider task set, the original agent looks better than Stage 1's five tasks suggested. Neither number is "the truth". Each describes the agent <em>on that task set</em>. That's why coverage matters.</li>
+    <li><strong>Flakiness appeared.</strong> <code>total_shirts_belts</code> was 0/3 in Stage 1 and is 1/3 here. In one run the original agent did look up both prices and answered $139.95. With only 3 runs, 0/3 and 1/3 are close, so use 5 or more runs before drawing conclusions (Stage 4).</li>
+    <li><strong>The fixed agent at 33/33</strong> includes six tasks it was never tuned on. That's much stronger evidence than Stage 1's 5/5.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="quiz">8. Stage 2 quiz with answers</h2>
+<p class="muted">Try each question before opening the answer.</p>
+
+<details><summary>Q1. A task checks only <code>response_contains "jacket"</code> for "What's 20% off a jacket?". It passes 3/3. What's wrong?</summary>
+<p>It's <strong>too loose</strong>: a false pass. In the real run the agent didn't compute anything and asked the customer for the price, yet it passed because the reply contained the word "jacket". Check the <em>value</em> (71.99 ± 0.01) and the <em>grounding</em> (get_product called).</p></details>
+
+<details><summary>Q2. Your total task pins <code>calculate(*, 3, 29.99)</code>. The agent answers $139.95 using <code>calculate(*, 29.99, 3)</code>. Pass or fail, and is that fair?</summary>
+<p>It <strong>fails</strong>, and that's <strong>unfair</strong>. It's a false failure caused by an over-strict task. Check that <code>calculate</code> was called with <em>any</em> arguments, and let the numeric check verify the result.</p></details>
+
+<details><summary>Q3. When should you pin tool arguments?</summary>
+<p>Only when the argument <strong>is the thing under test</strong>, for example <code>get_product("t-shirt")</code> for the hyphen task, or <code>get_product("jacket")</code> to prove the agent looked up the right item. Never pin a calculation path that has several valid forms.</p></details>
+
+<details><summary>Q4. The suite is 3/3 happy-path lookups at 100%. Why isn't that good news?</summary>
+<p>It only shows that the agent handles what you thought to test. The six unseen tasks showed failures on "tees" (0/3) and flaky behavior on "SHIRT" (2/3), and a 3-task suite can't detect either. Add edge, multi-step, negative and differently phrased tasks.</p></details>
+
+<details><summary>Q5. The piano task (<code>response_contains "not"</code>) fails on "We don't sell pianos." Should you fix the agent?</summary>
+<p><strong>No, fix the task.</strong> The answer is correct; the check depends on wording. Negative and open-ended behavior needs an LLM judge with a criterion such as "states the store does not sell pianos and states no price".</p></details>
+
+<details><summary>Q6. Why validate tasks before running the eval?</summary>
+<p>Because malformed tasks fail <em>silently</em>. A typo such as <code>"response_contain"</code> becomes a FAIL that looks like an agent bug. Validation catches missing fields, duplicate ids, unknown graders and badly shaped checks before any API calls are spent.</p></details>
+
+<details><summary>Q7. Why add tasks the agent was never tuned on?</summary>
+<p>To detect <strong>overfitting</strong>. Fixes written while looking at the test can pass the test without generalizing. Here the Stage 1 fixes also passed six unseen tasks, which is real evidence that they generalize.</p></details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="remember">9. Key ideas to remember</h2>
+<ol>
+  <li><strong>A task is a question plus a precise definition of "correct".</strong> Write the definition first.</li>
+  <li><strong>Avoid both false passes and false failures.</strong> A wrong task is worse than no task.</li>
+  <li><strong>Check the answer and the grounding.</strong> A correct but made-up price is a bug waiting to happen.</li>
+  <li><strong>Pin arguments only when they're the thing being tested</strong>; never pin a path that has several valid forms.</li>
+  <li><strong>Vary the phrasing and cover edge cases</strong>: one wording isn't one skill.</li>
+  <li><strong>Hold back unseen tasks</strong> to check that fixes generalize.</li>
+  <li><strong>Validate tasks before running</strong>, because malformed tasks fail silently.</li>
+</ol>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="next">10. Next steps</h2>
+<ul>
+  <li><strong><a href="stage3_graders_study_guide.html">Stage 3, graders</a>:</strong> why <code>response_contains</code> and <code>response_numeric</code> can be fooled, and how the LLM judge in cell 23 grades the open-ended and negative tasks.</li>
+  <li>Run cell 14 in the notebook. It prints <code>11 tasks defined — all valid ✓</code>. Then run Part 4 with <code>num_runs=5</code>.</li>
+  <li>Try writing two more tasks yourself, for example "a sweater and a belt" or "25% off a dress", computing the expected values from the catalog first.</li>
+</ul>
+
+<footer>
+  Built from live runs of the notebook's own agent, graders and runner (Claude Haiku 4.5, 3 runs per task and configuration).
+  The task set and validator are in cell 14 of <code>Building_an_Eval.ipynb</code>. "Original agent" is the agent as shipped; "fixed agent" includes the Stage 1 fixes in cell 5.
+</footer>
+
+</main>
+</body>
+</html>

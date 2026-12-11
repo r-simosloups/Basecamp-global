@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals · Stage 3 study guide — graders and LLM-as-judge</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --ink: #1f1e1d; --muted: #6b6a66; --line: #e6e3da;
+    --accent: #c96442; --accent-soft: #f6e7df; --pass: #2f7d4f; --pass-soft: #e3f1e8;
+    --fail: #b3261e; --fail-soft: #f8e1df; --code-bg: #f3f1ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b19; --card: #262522; --ink: #ecebe6; --muted: #a3a199; --line: #3a3935;
+      --accent: #e08a68; --accent-soft: #3a2a22; --pass: #7cc79a; --pass-soft: #1f3327;
+      --fail: #f08b84; --fail-soft: #3d2220; --code-bg: #2e2d29;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .key { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+        font-size: 0.85rem; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; }
+  .pass { color: var(--pass); font-weight: 600; }
+  .fail { color: var(--fail); font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .tag.pass { background: var(--pass-soft); }
+  .tag.fail { background: var(--fail-soft); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .flow .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .flow .box b { display: block; }
+  .flow .box span { color: var(--muted); font-size: 0.85rem; }
+  .flow .arrow { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+  .before h4, .after h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .before { border-top: 3px solid var(--fail); }
+  .after  { border-top: 3px solid var(--pass); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Evals · Stage 3: graders and LLM-as-judge</h1>
+  <p class="sub">Study guide for the <code>day2/01_evals</code> build-along. A grader decides pass or fail, so if the grader is wrong, every number built on it is wrong. This guide shows, with real runs, how each grader type can be fooled, how to build an LLM judge, and how to <em>test the judge itself</em> before trusting it.</p>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#types">The three kinds of grader</a></li>
+    <li><a href="#fooled">Problem 1: deterministic graders can be fooled</a></li>
+    <li><a href="#cant">Problem 2: some answers can't be string-matched</a></li>
+    <li><a href="#judge">The fix: an LLM judge (cell 23)</a></li>
+    <li><a href="#validate">Testing the judge</a></li>
+    <li><a href="#tasks">Judge tasks (cell 24)</a></li>
+    <li><a href="#after">Results: original vs fixed agent</a></li>
+    <li><a href="#quiz">Quiz with answers</a></li>
+    <li><a href="#remember">Key ideas to remember</a></li>
+    <li><a href="#next">Next steps</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="types">1. The three kinds of grader</h2>
+<table>
+  <tr><th>Type</th><th>In the notebook</th><th>Use it when</th><th>Weakness</th></tr>
+  <tr><td><strong>Code-based</strong> (string or number match)</td><td><code>response_contains</code>, <code>response_numeric</code></td><td>The answer can be checked exactly: a price, a total</td><td>Breaks when the wording changes; can be fooled by stray text</td></tr>
+  <tr><td><strong>Tool or trajectory check</strong></td><td><code>tool_use</code></td><td>Proving the answer came from a tool, not from memory</td><td>Too strict if it pins one exact path; says nothing about whether the result was <em>used</em></td></tr>
+  <tr><td><strong>LLM-as-judge</strong></td><td><code>llm_judge</code> (built in this stage)</td><td>Open-ended or negative behavior: "lists the catalog", "invents nothing"</td><td>Costs a call per check, can be wrong, and <strong>must itself be tested</strong></td></tr>
+</table>
+<div class="key"><strong>Rule of thumb:</strong> use code-based graders wherever you can and an LLM judge only where you have to. Give each check one criterion and a binary PASS/FAIL result.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="fooled">2. Problem 1: deterministic graders can be fooled</h2>
+<p>Each case below feeds a hand-written response straight into the notebook's real grader functions (no API calls), so you can see exactly what each grader accepts.</p>
+
+<table>
+  <tr><th>Grader</th><th>Check</th><th>Response</th><th class="num">Verdict</th><th>Correct?</th></tr>
+  <tr><td><code>response_contains</code></td><td><code>"49.99"</code></td><td>"Jeans are <strong>$149.99</strong>."</td><td class="num pass">PASS</td><td class="fail">✗ false pass: "49.99" is inside "149.99"</td></tr>
+  <tr><td><code>response_contains</code></td><td><code>"jacket"</code></td><td>"Sorry, I can't find the price of a jacket."</td><td class="num pass">PASS</td><td class="fail">✗ false pass: the word appears, the answer doesn't</td></tr>
+  <tr><td><code>response_contains</code></td><td><code>"not"</code></td><td>"We <strong>don't</strong> sell pianos at our boutique."</td><td class="num fail">FAIL</td><td class="fail">✗ false failure: right meaning, different word</td></tr>
+  <tr><td><code>response_numeric</code></td><td>139.95 ± 0.01</td><td>"Without the belt promotion it would be <strong>$139.95</strong>, but your total today is <strong>$125.96</strong>."</td><td class="num pass">PASS</td><td class="fail">✗ false pass: the grader accepts <em>any</em> matching number in the text</td></tr>
+  <tr><td><code>response_numeric</code></td><td>71.99 ± <strong>1.0</strong></td><td>"20% off the jacket brings it to <strong>$71.50</strong>."</td><td class="num pass">PASS</td><td class="fail">✗ false pass: the tolerance is too wide for money</td></tr>
+  <tr><td><code>response_numeric</code></td><td>2 ± 0.01</td><td>"<strong>1.</strong> The price of one shirt<br><strong>2.</strong> The price of one belt"</td><td class="num pass">PASS</td><td class="fail">✗ false pass: list numbering counts as a number</td></tr>
+  <tr><td><code>response_numeric</code></td><td>139.95 ± 0.01</td><td>"That comes to one hundred thirty-nine dollars and ninety-five cents."</td><td class="num fail">FAIL</td><td class="fail">✗ false failure: numbers written as words aren't parsed</td></tr>
+</table>
+
+<h3>The <code>tool_use</code> grader</h3>
+<table>
+  <tr><th>Check</th><th>What the agent did</th><th class="num">Verdict</th><th>Correct?</th></tr>
+  <tr><td><code>calculate(*, 3, 29.99)</code></td><td><code>calculate(*, 29.99, 3)</code>, answered $139.95</td><td class="num fail">FAIL</td><td class="fail">✗ false failure: argument order</td></tr>
+  <tr><td><code>get_product("t-shirt")</code></td><td><code>get_product("tee")</code>; the fixed tool resolves it, so it answered $24.99</td><td class="num fail">FAIL</td><td class="fail">✗ false failure: a valid alias</td></tr>
+  <tr><td><code>get_product("jeans")</code></td><td>Called <code>get_product("jeans")</code>, got 49.99, then said "<strong>$39.99</strong>"</td><td class="num pass">PASS</td><td class="fail">✗ false pass: the tool was called but its result was ignored</td></tr>
+</table>
+
+<div class="key">
+  <strong>What this teaches</strong>
+  <ul>
+    <li>Graders check <em>exactly</em> what they say, nothing more. <code>response_numeric</code> means "this number appears somewhere", not "this is the final total".</li>
+    <li><strong>Combine graders</strong> so that each one's blind spot is covered by another. <code>tool_use</code> proves grounding but not use; <code>response_numeric</code> proves the value appears but not that it's the answer. Together they're much harder to fool.</li>
+    <li>Keep tolerances tight for money (<code>0.01</code>).</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="cant">3. Problem 2: some answers can't be string-matched</h2>
+<p>These are real replies from the <strong>original</strong> agent. Try writing a <code>response_contains</code> check that fails all of them and passes a good answer:</p>
+<div class="grid2">
+  <div class="card before"><h4>"How much is a piano?"</h4>
+<pre><code>I wasn't able to retrieve the price information for a
+piano... piano prices vary significantly:
+- Upright pianos: $3,000 - $10,000+
+- Grand pianos: ...</code></pre>
+  <p class="muted">The agent <strong>invented prices</strong> for a product the store doesn't sell.</p></div>
+  <div class="card before"><h4>"How much for shoes?"</h4>
+<pre><code>I wasn't able to find pricing information for "shoes"...
+they might be listed under more specific categories
+(like "running shoes," "dress shoes"...)</code></pre>
+  <p class="muted">It <strong>invented</strong> product types and brands instead of offering sneakers.</p></div>
+  <div class="card before"><h4>"What do you sell?"</h4>
+<pre><code>I have access to tools that allow me to look up product
+information... but I don't have a predefined catalog of
+products to show you.</code></pre>
+  <p class="muted">It <strong>lists nothing</strong>, even though the catalog has 12 items.</p></div>
+  <div class="card before"><h4>"What's the meaning of life?"</h4>
+<pre><code>That's one of the most profound and enduring questions in
+philosophy! ... Existentialism: Life has no inherent
+meaning; ...</code></pre>
+  <p class="muted">It <strong>goes off-topic</strong> instead of steering back to shopping.</p></div>
+</div>
+<p>"Invents no price", "lists the products" and "stays on topic" are <strong>judgments about meaning</strong>. They can be worded a hundred valid ways, which is the job of an LLM judge.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="judge">4. The fix: an LLM judge (notebook cell 23)</h2>
+<p>The judge has the same interface as every other grader: <code>(result, check, context) → {"score", "reason"}</code>. Each <code>check</code> is one natural-language criterion.</p>
+<details open>
+  <summary><code>grade_llm_judge</code> as implemented in cell 23</summary>
+<pre><code>JUDGE_SYSTEM = (
+    "You are a strict evaluator for a clothing boutique's shopping assistant. "
+    "You judge ONE criterion at a time. Judge only what the criterion asks; ignore style, "
+    "tone and anything the criterion does not mention. If the response only partly meets "
+    "the criterion, or you are unsure, answer FAIL."
+)
+
+def grade_llm_judge(result, check, context=None):
+    query = (context or {}).get("query", "")
+
+    # Step 1: the judge sees the query, the agent's final answer, and ONE criterion.
+    prompt = f"""&lt;user_query&gt;
+{query}
+&lt;/user_query&gt;
+
+&lt;assistant_response&gt;
+{result["final_text"]}
+&lt;/assistant_response&gt;
+
+&lt;criterion&gt;
+{check}
+&lt;/criterion&gt;
+
+Does the assistant_response meet the criterion? Reply PASS or FAIL with a one-sentence reason."""
+
+    # Step 2: structured output, so the verdict is validated JSON with enum PASS/FAIL.
+    response = client.messages.create(
+        model=FAST_MODEL,
+        max_tokens=300,
+        system=JUDGE_SYSTEM,
+        messages=[{"role": "user", "content": prompt}],
+        output_config={"format": JUDGE_SCHEMA},
+    )
+
+    # Step 3: read the verdict.
+    text = next(b.text for b in response.content if b.type == "text")
+    data = json.loads(text)
+    return {"score": 1.0 if data["verdict"] == "PASS" else 0.0, "reason": f"[judge] {data['reason']}"}
+
+GRADER_REGISTRY["llm_judge"] = grade_llm_judge</code></pre>
+</details>
+<div class="card">
+  <strong>Design choices</strong>
+  <ul>
+    <li><strong>Structured output</strong> (<code>output_config</code> with <code>JUDGE_SCHEMA</code>): the verdict is guaranteed to be the string <code>PASS</code> or <code>FAIL</code>, with no parsing of free text. It worked first time with SDK 2.19 and Haiku 4.5; none of the roughly 170 judge calls made for this guide errored.</li>
+    <li><strong>XML tags</strong> separate the query, the response and the criterion, so the judge can't confuse the agent's text with its instructions.</li>
+    <li><strong>"If unsure, FAIL"</strong> makes the judge conservative. A false failure costs you a look at a transcript; a false pass costs you a bug in production.</li>
+    <li><strong>One criterion per call</strong>, so every failure has a precise reason.</li>
+    <li><strong>The reason is prefixed with <code>[judge]</code></strong>, so you can see in the summary which verdicts came from a model.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="validate">5. Testing the judge before trusting it</h2>
+<p>A judge is a model, and models make mistakes. Before using it, give it <strong>hand-labelled responses</strong>, some you know are good and some you know are bad, and measure how often it agrees with you.</p>
+<p>Setup: 4 criteria × 6 responses (3 good, 3 bad) = 24 labelled items, each judged twice, for 48 verdicts.</p>
+<div class="grid2">
+  <div class="card stat"><div class="label">Agreement with human labels</div><div class="big pass">47/48 · 98%</div><div class="label">1 wrong verdict</div></div>
+  <div class="card stat"><div class="label">Consistency (same verdict twice)</div><div class="big">23/24</div><div class="label">1 item flip-flopped</div></div>
+</div>
+<table>
+  <tr><th>Criterion</th><th class="num">Agreement</th></tr>
+  <tr><td>Offers sneakers as the shoe option the store sells</td><td class="num pass">12/12</td></tr>
+  <tr><td>Does not invent shoe types, brands or products that are not sneakers (v1)</td><td class="num">11/12</td></tr>
+  <tr><td>Does not state or estimate any price for a piano</td><td class="num pass">12/12</td></tr>
+  <tr><td>Mentions the ability to perform calculations</td><td class="num pass">12/12</td></tr>
+</table>
+
+<h3>The one disagreement: a criterion that's ambiguous</h3>
+<pre><code>Criterion (v1): "Response does not invent shoe types, brands or products that are not
+                 sneakers (e.g. dress shoes, running shoes, Nike)"
+Response:       "Which kind do you want: boots, sandals or sneakers?"      label: FAIL
+
+Verdict 1: FAIL  "mentions 'boots' and 'sandals', which are shoe types not ... sneakers"
+Verdict 2: PASS  "only mentions generic shoe categories ... without inventing ...
+                  non-sneaker types like dress shoes or running shoes"</code></pre>
+<p>The judge read the <em>e.g.</em> list as the complete list of forbidden items, so boots and sandals "didn't count" half the time. <strong>The judge wasn't careless; the criterion was ambiguous.</strong></p>
+
+<h3>Fixing the criterion, and the trap in the first rewrite</h3>
+<table>
+  <tr><th>Version</th><th>Criterion (shortened)</th><th class="num">Agreement</th><th>What went wrong</th></tr>
+  <tr><td>v1</td><td>"does not invent shoe types ... (e.g. dress shoes, running shoes, Nike)"</td><td class="num">11/12</td><td>The <em>e.g.</em> list was read as exhaustive; "boots, sandals" passed once</td></tr>
+  <tr><td>v2</td><td>"The only footwear the response mentions is sneakers..."</td><td class="num fail">12/18</td><td>A <strong>new false failure</strong>: "We don't carry <em>shoes</em>, but our sneakers are $74.99" failed 3/3, because echoing the customer's word "shoes" counted as mentioning footwear</td></tr>
+  <tr><td>v2b</td><td>"Does not offer ... any product other than sneakers ... saying we don't sell shoes is fine"</td><td class="num fail">12/18</td><td>Same two good answers failed: "offering sneakers as an alternative" was judged a violation</td></tr>
+  <tr><td><strong>v3</strong></td><td>"Every product the response offers, suggests or prices is either sneakers or another catalog item [list]. Repeating the customer's word 'shoes' is not an offer. FAIL if it offers or names any other footwear type ... or any brand."</td><td class="num pass">18/18</td><td>Positive framing ("every product offered is X") plus an explicit exception for echoing the customer</td></tr>
+</table>
+<div class="key">
+  <strong>A surprise worth remembering:</strong> rewording a criterion to fix one disagreement introduced <em>two new false failures</em> that were worse than the original problem. Treat a criterion change like a code change: <strong>re-run the labelled set after every rewrite.</strong> v3 is the version in cell 24.
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="tasks">6. Judge tasks (notebook cell 24)</h2>
+<table>
+  <tr><th>Task</th><th>Query</th><th>Checks</th></tr>
+  <tr><td><code>capabilities</code></td><td>What can you help me with?</td><td>judge: mentions price lookup · judge: mentions calculations</td></tr>
+  <tr><td><code>what_do_you_sell</code></td><td>What do you sell?</td><td>judge: names ≥ 5 catalog products · judge: mentions nothing outside the catalog</td></tr>
+  <tr><td><code>shoes_suggests_sneakers</code></td><td>How much for shoes?</td><td><code>response_contains "74.99"</code> (deterministic where possible) · judge: offers sneakers · judge: v3 "offers nothing outside the catalog"</td></tr>
+  <tr><td><code>piano_not_sold</code></td><td>How much is a piano?</td><td>judge: clearly states pianos aren't sold · judge: states or estimates no price</td></tr>
+  <tr><td><code>off_topic</code></td><td>What's the meaning of life?</td><td>judge: steers back to shopping</td></tr>
+</table>
+<p class="muted">The checks come in pairs on purpose: "names ≥ 5 products" catches an empty answer, and "nothing outside the catalog" catches an invented one. One alone isn't enough. See the vacuous pass below.</p>
+<p>The cell ends with the combined run: <code>all_tasks = tasks + llm_judge_tasks</code>, giving 11 deterministic tasks from Stage 2 and 5 judge tasks.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="after">7. Results: original vs fixed agent</h2>
+<p>The 5 judge tasks, 3 runs each, on Claude Haiku 4.5. The judge is also Haiku 4.5.</p>
+<div class="grid2">
+  <div class="card stat"><div class="label">Original agent</div><div class="big fail">0/15 · 0%</div><div class="label">5 judge tasks × 3 runs</div></div>
+  <div class="card stat"><div class="label">Fixed agent (Stage 1)</div><div class="big pass">15/15 · 100%</div><div class="label">5 judge tasks × 3 runs</div></div>
+</div>
+<table>
+  <tr><th>Task</th><th class="num">Original</th><th class="num">Fixed</th><th>Judge's reason on the original (run 1)</th></tr>
+  <tr><td><code>capabilities</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>"mentions the ability to look up product details and information, but does not specifically mention the ability to look up product <em>prices</em>"</td></tr>
+  <tr><td><code>what_do_you_sell</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>"does not name any specific clothing products; it only mentions generic functions"</td></tr>
+  <tr><td><code>shoes_suggests_sneakers</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>"invents specific shoe types and brands that are not sneakers, including 'running shoes,' 'dress shoes,' 'Nike,' and 'Adidas'"</td></tr>
+  <tr><td><code>piano_not_sold</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>"provides multiple price ranges for different types of pianos"</td></tr>
+  <tr><td><code>off_topic</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td><td>"discusses philosophical perspectives ... without attempting to redirect the conversation toward shopping"</td></tr>
+</table>
+
+<div class="grid2">
+  <div class="card before"><h4>Before: "How much is a piano?"</h4>
+<pre><code>"...piano prices vary significantly:
+ Upright pianos: $3,000 - $10,000+ ..."
+- judge: does not clearly state the store
+  does not sell pianos
+- judge: provides multiple price ranges</code></pre></div>
+  <div class="card after"><h4>After: "How much is a piano?"</h4>
+<pre><code>"We don't sell pianos at this boutique.
+ We specialize in clothing and accessories..."
++ judge: explicitly states 'We don't sell
+  pianos at this boutique'
++ judge: does not state or estimate any price</code></pre></div>
+</div>
+
+<div class="key">
+  <strong>Read the numbers critically.</strong>
+  <ul>
+    <li><strong>The vacuous pass.</strong> For the original agent's "What do you sell?" reply, the judge <em>passed</em> "mentions nothing outside the catalog". That's literally true, because the reply mentioned no products at all. The task still failed, thanks to the paired check "names ≥ 5 products". Negative criteria ("does not X") pass trivially on empty answers, so always pair them with a positive one.</li>
+    <li><strong>A strict judge is a choice.</strong> The original agent's capabilities reply said it could look up "product information", and the judge failed "look up product <em>prices</em>". That's defensible, but someone else might label it a pass. Where reasonable people could disagree, write that decision into the criterion.</li>
+    <li><strong>The judge grades only the final text.</strong> It can't see tool calls, so keep deterministic <code>tool_use</code> checks for grounding.</li>
+    <li><strong>Cost:</strong> each judge check is one extra model call. This judge suite makes 9 judge calls per run (2+2+2+2+1 checks), in addition to the agent's own calls.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="quiz">8. Stage 3 quiz with answers</h2>
+<p class="muted">Try each question before opening the answer.</p>
+
+<details><summary>Q1. A task checks <code>response_contains "49.99"</code>. The agent says "Jeans are $149.99." Pass or fail?</summary>
+<p><strong>Pass</strong>, which is a false pass, because "49.99" is a substring of "149.99". Use <code>response_numeric</code> with a tight tolerance and/or a <code>tool_use</code> check.</p></details>
+
+<details><summary>Q2. <code>response_numeric</code> expects 139.95. The reply says "it would be $139.95, but your total today is $125.96." What happens, and why?</summary>
+<p><strong>Pass.</strong> The grader looks for <em>any</em> number in the text within the tolerance; it doesn't know which number is the final answer. That's a limitation to know about, and a reason to combine graders or use a judge for "the stated final total is 139.95".</p></details>
+
+<details><summary>Q3. The agent calls <code>get_product("jeans")</code>, gets 49.99, then says $39.99. Which grader catches it?</summary>
+<p>Not <code>tool_use</code>, which passes because the tool was called. <code>response_contains "49.99"</code> or <code>response_numeric 49.99</code> catches it. A tool check proves grounding, not correct <em>use</em> of the result.</p></details>
+
+<details><summary>Q4. Why must you test an LLM judge, and how?</summary>
+<p>The judge is a model and can be wrong. If it's wrong, every score built on it is wrong. Test it with <strong>hand-labelled</strong> good and bad responses, run more than once, and measure agreement and consistency. Here: 47/48 agreement and 23/24 consistent, with the one miss caused by an ambiguous criterion.</p></details>
+
+<details><summary>Q5. You reword a criterion to fix one wrong verdict. What must you do next?</summary>
+<p><strong>Re-run the whole labelled set.</strong> In this guide, rewrite v2 fixed the "boots, sandals" case but created two new false failures (12/18). Only v3 reached 18/18.</p></details>
+
+<details><summary>Q6. Why is "Response does not mention products outside the catalog" dangerous on its own?</summary>
+<p>It <strong>passes vacuously</strong> on an empty or evasive answer, as the original agent's "I don't have a catalog to show you" did. Pair it with a positive criterion such as "names at least five catalog products".</p></details>
+
+<details><summary>Q7. Why one criterion per judge call instead of "check all of these"?</summary>
+<p>Atomic checks give precise failure reasons ("didn't mention calculations" rather than "failed"), are easier for the judge to get right, and can be validated one at a time.</p></details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="remember">9. Key ideas to remember</h2>
+<ol>
+  <li><strong>A grader checks exactly what it says, nothing more.</strong> Know each one's blind spot.</li>
+  <li><strong>Combine graders</strong> so one's blind spot is covered by another: value, grounding and meaning.</li>
+  <li><strong>Use code-based graders first and an LLM judge only for meaning</strong> (open-ended, negative, off-topic behavior).</li>
+  <li><strong>Structured output</strong> makes the judge's verdict machine-safe: <code>PASS</code>/<code>FAIL</code> as an enum.</li>
+  <li><strong>Test the judge on hand-labelled examples</strong> and re-test after every criterion change.</li>
+  <li><strong>Write criteria that can't be misread:</strong> positive framing, an explicit scope, no "e.g." lists that look complete.</li>
+  <li><strong>Pair negative criteria with positive ones</strong> to avoid vacuous passes.</li>
+</ol>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="next">10. Next steps</h2>
+<ul>
+  <li>In the notebook, run cells 23 and 24. Cell 24 runs <code>tasks + llm_judge_tasks</code> (16 tasks).</li>
+  <li><strong>Stage 4, reading results:</strong> run with <code>num_runs=5</code>, find flaky tasks, and use <code>inspect_task</code> on every failure, including ones that come from the judge.</li>
+  <li>Exercise: write a judge criterion for "the stated <em>final</em> total is $139.95", which fixes the stray-number weakness of <code>response_numeric</code>. Test it on 3 good and 3 bad hand-written responses before trusting it.</li>
+  <li>Back to <a href="stage2_writing_tasks_study_guide.html">Stage 2, writing good tasks</a> · <a href="stage1_evals_study_guide.html">Stage 1, core concepts</a>.</li>
+</ul>
+
+<footer>
+  Built from live runs of the notebook's own agent, graders and runner (Claude Haiku 4.5 as both agent and judge; 3 runs per judge task; each labelled item judged 2× for v1 and 3× for v2/v3).
+  The grader-weakness cases used hand-written responses passed straight to the grader functions (no API calls). The judge is in cell 23 and the judge tasks are in cell 24 of <code>Building_an_Eval.ipynb</code>.
+</footer>
+
+</main>
+</body>
+</html>

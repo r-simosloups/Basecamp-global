@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals · Stage 1 study guide — the boutique agent</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --ink: #1f1e1d; --muted: #6b6a66; --line: #e6e3da;
+    --accent: #c96442; --accent-soft: #f6e7df; --pass: #2f7d4f; --pass-soft: #e3f1e8;
+    --fail: #b3261e; --fail-soft: #f8e1df; --code-bg: #f3f1ea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b19; --card: #262522; --ink: #ecebe6; --muted: #a3a199; --line: #3a3935;
+      --accent: #e08a68; --accent-soft: #3a2a22; --pass: #7cc79a; --pass-soft: #1f3327;
+      --fail: #f08b84; --fail-soft: #3d2220; --code-bg: #2e2d29;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .key { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+        font-size: 0.85rem; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; }
+  .pass { color: var(--pass); font-weight: 600; }
+  .fail { color: var(--fail); font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .tag.pass { background: var(--pass-soft); }
+  .tag.fail { background: var(--fail-soft); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .flow .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .flow .box b { display: block; }
+  .flow .box span { color: var(--muted); font-size: 0.85rem; }
+  .flow .arrow { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+  .before h4, .after h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .before { border-top: 3px solid var(--fail); }
+  .after  { border-top: 3px solid var(--pass); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Evals · Stage 1: core concepts</h1>
+  <p class="sub">Study guide for the <code>day2/01_evals</code> build-along. It covers the concepts, a quiz, real eval runs on the <code>boutique</code> shopping agent, and the fixes that took it from 40% to 100%.</p>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#what">What an eval is</a></li>
+    <li><a href="#parts">The four parts</a></li>
+    <li><a href="#agent">The agent and its catalog</a></li>
+    <li><a href="#baseline">Baseline run (before)</a></li>
+    <li><a href="#concepts">Concepts applied to real output</a></li>
+    <li><a href="#fixes">Diagnosing and fixing</a></li>
+    <li><a href="#after">Re-run (after)</a></li>
+    <li><a href="#quiz">Quiz with answers</a></li>
+    <li><a href="#remember">Key ideas to remember</a></li>
+    <li><a href="#next">Next steps</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="what">1. What an eval is</h2>
+<p>An <strong>eval</strong> is a <strong>repeatable, scored test</strong> of an AI system: the same set of questions, checked the same way, every time.</p>
+<p>"Trying it a few times and seeing if it works" depends on memory and mood, and you can't compare one attempt with the next. An eval gives you a number you can track, such as <em>"5/6 pass"</em>.</p>
+<div class="card">
+  <strong>Evals give you three things:</strong>
+  <ul>
+    <li><strong>A baseline:</strong> how good is the agent right now, and on which kinds of query?</li>
+    <li><strong>A feedback loop:</strong> change something, re-run, and see whether it helped and whether anything broke.</li>
+    <li><strong>Confidence:</strong> before shipping to a customer, you can point to numbers.</li>
+  </ul>
+</div>
+<div class="key"><strong>Non-determinism.</strong> LLMs can give a different answer to the same question on the next run, so one perfect run may just be luck. Run the eval several times (the notebook uses <code>num_runs=5</code>) and look at the average and at <em>flaky</em> tasks, meaning tasks that pass sometimes and fail other times.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="parts">2. The four parts of an eval</h2>
+<div class="flow">
+  <div class="box"><b>Tasks</b><span>question + what "correct" looks like</span></div><span class="arrow">→</span>
+  <div class="box"><b>Runner</b><span>runs the agent, records the transcript</span></div><span class="arrow">→</span>
+  <div class="box"><b>Graders</b><span>pass/fail + reason</span></div><span class="arrow">→</span>
+  <div class="box"><b>Results</b><span>overall + per-category numbers</span></div>
+</div>
+<table>
+  <tr><th>Part</th><th>Analogy</th><th>In the notebook</th></tr>
+  <tr><td>Tasks</td><td>Exam paper and answer key</td><td>The <code>tasks</code> list of dicts (id, query, category, graders)</td></tr>
+  <tr><td>Runner</td><td>The person handing out the exam</td><td><code>run_eval()</code> and <code>run_single_task()</code></td></tr>
+  <tr><td>Graders</td><td>The teacher marking it</td><td><code>response_contains</code>, <code>response_numeric</code>, <code>tool_use</code>, and later <code>llm_judge</code></td></tr>
+  <tr><td>Results</td><td>The report card</td><td><code>print_summary()</code>, <code>inspect_task()</code>, <code>save_results()</code></td></tr>
+</table>
+
+<h3>Graders available</h3>
+<table>
+  <tr><th>Grader</th><th>Checks</th><th>Example check</th></tr>
+  <tr><td><code>response_contains</code></td><td>The final text contains a string (case-insensitive)</td><td><code>"49.99"</code></td></tr>
+  <tr><td><code>response_numeric</code></td><td>The final text contains a number within a tolerance</td><td><code>{"value": 139.95, "tolerance": 0.01}</code></td></tr>
+  <tr><td><code>tool_use</code></td><td>The agent called a given tool, optionally with given arguments</td><td><code>{"tool_name": "get_product", "arguments": {"product": "jeans"}}</code></td></tr>
+</table>
+<p class="muted">A task passes only if <strong>every check from every grader</strong> passes.</p>
+
+<h3>FAIL vs. ERROR</h3>
+<div class="grid2">
+  <div class="card"><span class="tag fail">FAIL</span> The agent answered, but got it wrong. <strong>That's the agent's problem</strong>, so you fix the prompt, the tools or the model. The graders run normally.</div>
+  <div class="card"><span class="tag fail">ERROR</span> The run crashed before producing an answer (timeout, API error). <strong>That's an infrastructure problem</strong>, so you fix the setup. Grading is skipped.</div>
+</div>
+
+<h3>Why the agent is passed in as a parameter</h3>
+<p><code>run_eval(agent_fn, tasks)</code> takes the agent as an argument, so the same eval can test <em>any</em> agent: an improved version, a different model, or a fake "mock" agent for testing the graders without any API call. It works like a test bench that any device can plug into.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="agent">3. The agent and its catalog</h2>
+<p><code>boutique</code> is a single-turn shopping agent with two tools: <code>get_product(product)</code> returns a price, and <code>calculate(op, input1, input2)</code> does one arithmetic operation.</p>
+<div class="grid2">
+  <table>
+    <tr><th>Product</th><th class="num">Price (USD)</th></tr>
+    <tr><td>jeans</td><td class="num">49.99</td></tr>
+    <tr><td>shirt</td><td class="num">29.99</td></tr>
+    <tr><td>dress</td><td class="num">59.99</td></tr>
+    <tr><td>jacket</td><td class="num">89.99</td></tr>
+    <tr><td>sneakers</td><td class="num">74.99</td></tr>
+    <tr><td>hat</td><td class="num">19.99</td></tr>
+  </table>
+  <table>
+    <tr><th>Product</th><th class="num">Price (USD)</th></tr>
+    <tr><td>socks</td><td class="num">9.99</td></tr>
+    <tr><td>hoodie</td><td class="num">44.99</td></tr>
+    <tr><td>shorts</td><td class="num">34.99</td></tr>
+    <tr><td>t-shirt</td><td class="num">24.99</td></tr>
+    <tr><td>sweater</td><td class="num">54.99</td></tr>
+    <tr><td>belt</td><td class="num">24.99</td></tr>
+  </table>
+</div>
+<h3>The original agent's weaknesses (planted on purpose)</h3>
+<ul>
+  <li><strong>System prompt</strong> was just <code>"You are a helpful assistant."</code>: no role, no catalog, no rules.</li>
+  <li><strong>Tool descriptions</strong> said nothing useful: <code>"get_product"</code>, <code>"calculator"</code>, with arguments described as <code>"product"</code>, <code>"input1"</code>.</li>
+  <li><strong><code>get_product</code></strong> did an exact dictionary lookup, so <code>"shirts"</code>, <code>"Shirt"</code> and <code>"shoes"</code> raised a <code>KeyError</code>, which reached Claude as <code>Error: 'shirts'</code>.</li>
+  <li><strong><code>calculate</code></strong> silently returned <code>None</code> for an unknown operator such as <code>%</code>.</li>
+</ul>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="baseline">4. Baseline run (before the fixes)</h2>
+<p>Five tasks, each run 3 times on Claude Haiku 4.5, using the notebook's own agent, graders and runner.</p>
+<table>
+  <tr><th>Task</th><th>Query</th><th>Category</th><th>Checks</th><th class="num">Pass rate</th></tr>
+  <tr><td><code>price_jeans</code></td><td>How much do jeans cost?</td><td>product_lookup</td><td>contains "49.99" + get_product(jeans)</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_tshirt</code></td><td>Price of a t-shirt?</td><td>product_lookup</td><td>contains "24.99" + get_product(t-shirt)</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>How much for shoes?</td><td>edge_case</td><td>contains "74.99"</td><td class="num fail">0/3</td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td>3 shirts and 2 belts, what's my total?</td><td>multi_tool</td><td>number 139.95 ± 0.01 + calculate called</td><td class="num fail">0/3</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>What's 20% off a jacket?</td><td>multi_tool</td><td>number 71.99 ± 0.01 + get_product called</td><td class="num fail">0/3</td></tr>
+</table>
+<pre><code>Overall: 2/5 passed (40%)
+By category:
+  edge_case:      0/1 (0%)
+  multi_tool:     0/2 (0%)
+  product_lookup: 2/2 (100%)</code></pre>
+<p class="muted">Expected values: 3 × 29.99 + 2 × 24.99 = 89.97 + 49.98 = <strong>139.95</strong>; 89.99 × 0.8 = 71.992 → <strong>71.99</strong>.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="concepts">5. Each concept applied to real output</h2>
+
+<h3>5.1 An eval beats vibes</h3>
+<p>If you had only chatted about jeans and t-shirts, the agent would have looked fine. The category breakdown shows it's good at <strong>single lookups</strong> and bad at <strong>math and anything outside the catalog</strong>.</p>
+
+<h3>5.2 The four parts on one task: <code>total_shirts_belts</code></h3>
+<p><strong>Task:</strong> the expected answer is 139.95, using the <code>calculate</code> tool. <strong>Runner:</strong> recorded this transcript:</p>
+<pre><code>[tool_use]    get_product({'product': 'shirts'})   &lt;-- plural
+[tool_result] Error: 'shirts'
+[tool_use]    get_product({'product': 'belts'})
+[tool_result] Error: 'belts'
+[text] I'm unable to retrieve the product prices... Could you please provide the price of one shirt?</code></pre>
+<p><strong>Graders:</strong></p>
+<pre><code>- response_numeric: Expected 139.95 (+/- 0.01), found: ['1.', '2.', ',', '3', '2']
+- tool_use: 'calculate' never called. Actual: ['get_product', 'get_product']</code></pre>
+<p><strong>Results:</strong> <span class="fail">FAIL in 3 of 3 runs</span>. The transcript shows the <strong>root cause</strong>: the catalog key is <code>"shirt"</code> and the agent asked for <code>"shirts"</code>. A pass rate alone would never tell you that.</p>
+
+<h3>5.3 Non-determinism: same outcome, different behavior</h3>
+<table>
+  <tr><th></th><th>Run 1</th><th>Run 2</th><th>Run 3</th></tr>
+  <tr><td>shirts/belts: tool calls made</td><td><code>get_product</code> ×2</td><td>none</td><td>none</td></tr>
+  <tr><td>Avg tool calls (all tasks)</td><td class="num">1.0</td><td class="num">0.6</td><td class="num">0.6</td></tr>
+</table>
+<p>The pass/fail result was the same in every run, but the behavior wasn't. In run 1 the agent tried its tools; in runs 2 and 3 it gave up without trying. Looking at run 1 alone would have given you the wrong picture. Every task was stable this time (3/3 or 0/3). A <em>flaky</em> task would show something like 2/3.</p>
+
+<h3>5.4 FAIL vs. ERROR, shown with a crashing agent</h3>
+<div class="grid2">
+  <div class="card"><strong>A fake agent that raises <code>TimeoutError</code></strong>
+<pre><code>[FAIL] price_jeans
+  Error: Traceback ... TimeoutError</code></pre>
+  There are no grades at all, because the run crashed. Fix the infrastructure, not the prompt.
+  <p class="muted">The progress line prints <code>ERROR</code>, but the summary still labels it <code>[FAIL]</code>, a small harness quirk.</p></div>
+  <div class="card"><strong>The real agent on <code>shoes_synonym</code></strong>
+<pre><code>[FAIL] shoes_synonym
+  - response_contains: '74.99' not found</code></pre>
+  The agent ran and the graders ran, but the answer was wrong. That's the agent's fault, so fix the prompt or tools.</div>
+</div>
+
+<h3>5.5 Graders catch what a person might miss: the made-up price</h3>
+<p>A fake agent that answers <em>"Jeans cost $49.99."</em> without calling any tool:</p>
+<pre><code>+ response_contains: Found '49.99'           &lt;-- the answer looks right
+- tool_use: 'get_product' not called         &lt;-- but it never looked it up
+=&gt; FAIL</code></pre>
+<p>It was correct by luck. Without the <code>tool_use</code> check, a made-up price would count as a pass. This fake agent also shows why <code>agent_fn</code> is a parameter: the grader was tested with no API call and no change to the eval code.</p>
+
+<h3>5.6 Is the failure fair? Judging the grader</h3>
+<p>On <code>shoes_synonym</code>, the agent replied: <em>"I couldn't find a product listed as 'shoes'... What type of shoes are you looking for? (e.g., running shoes, casual shoes, sneakers, dress shoes)"</em></p>
+<p>Asking a clarifying question isn't necessarily wrong. The real problems are that the agent <strong>invented options the store doesn't sell</strong> and <strong>didn't offer the sneakers it does sell</strong>. A text match can't capture that distinction, which is why Part 6 adds an <strong>LLM-as-judge</strong>.</p>
+<p>On <code>jacket_discount</code>, the number grader found <code>'20'</code>, <code>'80'</code> and <code>'100'</code>. The agent never called <code>get_product</code> and only talked about percentages in general. The verdict is right, but you only understand it by reading the transcript.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="fixes">6. Diagnosing and fixing</h2>
+<table>
+  <tr><th>Failing task</th><th>Root cause (from the transcript)</th><th>Fix</th></tr>
+  <tr><td><code>total_shirts_belts</code></td><td><code>"shirts"</code> ≠ <code>"shirt"</code>; the error message was just <code>'shirts'</code></td><td>Clean up the input in <code>get_product</code> (case, plurals) and return a useful error</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>The agent never called a tool</td><td>System prompt: "always look up prices, always use calculate"</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>The agent didn't know sneakers exist</td><td>Synonym list, plus the catalog in the prompt and tool description</td></tr>
+</table>
+<p>Five changes were made, all in the notebook's agent cell (cell 5):</p>
+
+<details open>
+  <summary>Fix 1 + 2: a forgiving <code>get_product</code> with a useful error</summary>
+<pre><code>ALIASES = {"shoes": "sneakers", "shoe": "sneakers", "trainers": "sneakers",
+           "tshirt": "t-shirt", "tee": "t-shirt", "pants": "jeans", "cap": "hat", ...}
+
+def get_product(product: str):
+    name = product.strip().lower()                       # case + spaces
+    candidates = [name, ALIASES.get(name, "")]
+    if name.endswith("s"):                               # "shirts" -&gt; "shirt"
+        candidates += [name[:-1], ALIASES.get(name[:-1], "")]
+    for c in candidates:
+        if c in CATALOG:
+            return f"{c}: {CATALOG[c]}"
+    return f"Error: '{product}' is not in the catalog. Available products: {CATALOG_LIST}"</code></pre>
+  <p class="muted">Before: <code>Error: 'shirts'</code>, which gave Claude no way to recover. After: the tool tells Claude what <em>is</em> available.</p>
+</details>
+
+<details>
+  <summary>Fix 3: <code>calculate</code> returns clear errors instead of <code>None</code></summary>
+<pre><code>VALID_OPS = ("+", "-", "*", "/", "**")
+
+def calculate(op, input1, input2):
+    if op not in VALID_OPS:
+        return f"Error: unknown operator '{op}'. Use one of: + - * / **"
+    if op == "/" and input2 == 0:
+        return "Error: division by zero"
+    ...  # results rounded to 2 decimals</code></pre>
+</details>
+
+<details>
+  <summary>Fix 4: a real system prompt</summary>
+<pre><code>You are the shopping assistant for a clothing boutique.
+The boutique sells exactly these products: jeans, shirt, dress, ...
+
+Rules:
+- Never state a price from memory. Always look it up with get_product, one call per product.
+- Never do arithmetic in your head. Use the calculate tool for every sum, product and discount.
+  For a percentage discount, compute price * (1 - percent/100), e.g. 20% off -&gt; price * 0.8.
+- If a customer asks for something we don't sell, say so plainly and suggest the closest product
+  we do sell (e.g. "shoes" -&gt; sneakers), with its price. Never invent products, brands or sizes.
+- When asked what you sell or can do, list the products and explain your abilities.
+- Give the final amount in dollars, rounded to 2 decimals (e.g. $139.95).</code></pre>
+</details>
+
+<details>
+  <summary>Fix 5: descriptive tool specs</summary>
+<pre><code>GET_PRODUCT_SPEC: "Look up the unit price in USD of one product from the boutique catalog.
+                   Catalog: jeans, shirt, ... Call once per product."
+  product: "Singular catalog product name, e.g. 'shirt', 't-shirt', 'sneakers'."
+
+CALCULATE_SPEC:   "Do one arithmetic operation on two numbers: input1 &lt;op&gt; input2.
+                   Use it for totals and discounts (price * 0.8 for 20% off)."
+  op: enum ["+", "-", "*", "/", "**"]   &lt;-- Claude can't send an invalid operator</code></pre>
+</details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="after">7. Re-run after the fixes</h2>
+<div class="grid2">
+  <div class="card stat"><div class="label">Before</div><div class="big fail">2/5 · 40%</div><div class="label">stable across 3 runs</div></div>
+  <div class="card stat"><div class="label">After</div><div class="big pass">5/5 · 100%</div><div class="label">stable across 3 runs, no regressions</div></div>
+</div>
+<table>
+  <tr><th>Task</th><th class="num">Before</th><th class="num">After</th></tr>
+  <tr><td><code>price_jeans</code></td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>price_tshirt</code></td><td class="num pass">3/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td><code>jacket_discount</code></td><td class="num fail">0/3</td><td class="num pass">3/3</td></tr>
+  <tr><td class="muted">Avg tool calls per task</td><td class="num">0.6 – 1.0</td><td class="num">2.0</td></tr>
+  <tr><td class="muted">Input tokens per run</td><td class="num">≈ 5,600 – 6,500</td><td class="num">≈ 15,800</td></tr>
+</table>
+
+<div class="grid2">
+  <div class="card before"><h4>Before: shirts and belts</h4>
+<pre><code>get_product('shirts') -&gt; Error: 'shirts'
+get_product('belts')  -&gt; Error: 'belts'
+"Could you please provide the price of one shirt?"</code></pre></div>
+  <div class="card after"><h4>After: shirts and belts</h4>
+<pre><code>get_product('shirt') -&gt; shirt: 29.99
+get_product('belt')  -&gt; belt: 24.99
+calculate(*, 29.99, 3) -&gt; 89.97
+calculate(*, 24.99, 2) -&gt; 49.98
+calculate(+, 89.97, 49.98) -&gt; 139.95
+"Your total is $139.95"</code></pre></div>
+  <div class="card before"><h4>Before: shoes</h4>
+<pre><code>get_product('shoes') -&gt; Error: 'shoes'
+"What type of shoes? running shoes, dress shoes,
+ a specific brand?"   &lt;-- invented options</code></pre></div>
+  <div class="card after"><h4>After: shoes</h4>
+<pre><code>"We don't sell shoes specifically, but we do sell
+ sneakers..."
+get_product('sneakers') -&gt; sneakers: 74.99
+"Sneakers are $74.99."</code></pre></div>
+</div>
+
+<div class="key">
+  <strong>Read the numbers critically.</strong>
+  <ul>
+    <li><strong>Trade-off:</strong> the agent now uses about 2.8× the input tokens, from the longer prompt and specs and the extra tool calls. Correctness got better and so did grounding, because the math is now done by tools, but it isn't free.</li>
+    <li><strong>100% on 5 tasks isn't "done."</strong> The fixes were written <em>while looking at these exact tasks</em>, so there's a risk of tuning to the test. Add new tasks the agent has never seen ("2 hoodies and a hat", "15% off sneakers", "How much is a piano?", "Do you sell tees?") to check that the fixes generalize.</li>
+    <li><strong>Check the regression column:</strong> the two tasks that already passed still pass. That's the first thing to look at after any change.</li>
+  </ul>
+</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="quiz">8. Stage 1 quiz with answers</h2>
+<p class="muted">Try each question before opening the answer.</p>
+
+<details><summary>Q1. What is an eval, and how is it different from "trying the agent a few times"?</summary>
+<p>An eval is a <strong>repeatable, scored test</strong>: the same questions, checked the same way, every time. Trying it by hand isn't repeatable or comparable. An eval produces a number you can track over time.</p></details>
+
+<details><summary>Q2. One run passed 6/6. Your manager says "ship it." What's wrong?</summary>
+<p>LLMs are non-deterministic, so one perfect run might be luck. Run several times (<code>num_runs=5</code>), look at the average, and find flaky tasks before deciding.</p></details>
+
+<details><summary>Q3. Match Tasks, Runner, Graders and Results to what each does.</summary>
+<p><strong>Tasks</strong> define the input and what "correct" looks like. <strong>Runner</strong> sends each query to the agent and records the transcript. <strong>Graders</strong> give pass/fail with a reason. <strong>Results</strong> roll scores up into overall and per-category numbers.</p></details>
+
+<details><summary>Q4. What's the difference between FAIL and ERROR, and why does it matter?</summary>
+<p><strong>FAIL</strong>: the agent answered wrongly, so fix the agent. <strong>ERROR</strong>: the run crashed (timeout, API), so fix the infrastructure. Mixing them up sends you to fix the wrong thing.</p></details>
+
+<details><summary>Q5. The pass rate went from 70% to 80% after a prompt change. Name two things to check before calling it an improvement.</summary>
+<p>(1) <strong>Regressions:</strong> did any task that passed before now fail? (2) <strong>Noise:</strong> was this one run or several? Also: are the new passes for the right reason, and did cost or latency go up?</p></details>
+
+<details><summary>Q6. Why does <code>run_eval</code> take the agent as a parameter?</summary>
+<p>So the same eval works with any agent: an improved one, another model, or a mock agent for testing. In this guide, a mock agent tested the made-up-price case with no API call.</p></details>
+
+<details><summary>Quick check: the t-shirt task passes 3 of 5 runs. What does that tell you?</summary>
+<p><strong>(b)</strong> The task is flaky: the agent is unreliable on this case and needs improvement. It isn't always broken (a), and "it passed once" isn't good enough (c). Inspect the failing transcripts before blaming the grader (d).</p></details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="remember">9. Key ideas to remember</h2>
+<ol>
+  <li><strong>An eval is a repeatable, scored test</strong>, not vibes.</li>
+  <li><strong>Run it several times</strong>, because LLM output varies.</li>
+  <li><strong>Compare against a baseline and look for regressions</strong>, not just the headline number.</li>
+  <li><strong>Read the transcripts.</strong> The pass rate tells you <em>what</em> failed; the transcript tells you <em>why</em>.</li>
+  <li><strong>Check that answers are grounded</strong> (the <code>tool_use</code> check), not just that the text is right.</li>
+  <li><strong>Question the grader:</strong> is the failure fair, and is the pass real?</li>
+  <li><strong>Change one thing at a time</strong>, and add new, unseen tasks so you don't tune to the test.</li>
+</ol>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="next">10. Next steps</h2>
+<ul>
+  <li><strong>Stage 2, writing good tasks:</strong> add the unseen tasks listed above and fill in the notebook's Part 3 cell.</li>
+  <li><strong>Stage 3, graders:</strong> implement <code>grade_llm_judge</code> (Part 6) and use it for "What do you sell?" and the shoes case. Test the judge on 3 good and 3 bad hand-written responses.</li>
+  <li><strong>Stage 4–5:</strong> run <code>num_runs=5</code> baselines and keep a change log of pass rates before and after each change.</li>
+</ul>
+
+<footer>
+  Built from live runs of the notebook's own agent, graders and runner (Claude Haiku 4.5, 3 runs per configuration).
+  The fixes live in cell 5 of <code>Building_an_Eval.ipynb</code>. Re-run that cell before re-running the eval.
+</footer>
+
+</main>
+</body>
+</html>

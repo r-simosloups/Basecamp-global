@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals · Stage 5 study guide — the improvement loop</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --ink: #1f1e1d; --muted: #6b6a66; --line: #e6e3da;
+    --accent: #c96442; --accent-soft: #f6e7df; --pass: #2f7d4f; --pass-soft: #e3f1e8;
+    --fail: #b3261e; --fail-soft: #f8e1df; --code-bg: #f3f1ea; --warn: #9a6700; --warn-soft: #fbf0d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b19; --card: #262522; --ink: #ecebe6; --muted: #a3a199; --line: #3a3935;
+      --accent: #e08a68; --accent-soft: #3a2a22; --pass: #7cc79a; --pass-soft: #1f3327;
+      --fail: #f08b84; --fail-soft: #3d2220; --code-bg: #2e2d29; --warn: #e0b45a; --warn-soft: #3a3020;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .key { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.abl th, table.abl td { padding: 6px 6px; font-size: 0.85rem; }
+  table.abl td.num { text-align: center; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+        font-size: 0.85rem; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; }
+  .pass { color: var(--pass); font-weight: 600; }
+  .fail { color: var(--fail); font-weight: 600; }
+  .warn { color: var(--warn); font-weight: 600; }
+  td.p5 { background: var(--pass-soft); color: var(--pass); font-weight: 600; }
+  td.p0 { background: var(--fail-soft); color: var(--fail); font-weight: 600; }
+  td.pm { background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .tag.pass { background: var(--pass-soft); }
+  .tag.fail { background: var(--fail-soft); }
+  .tag.warn { background: var(--warn-soft); }
+  .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0; }
+  .flow .box { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; }
+  .flow .box b { display: block; }
+  .flow .box span { color: var(--muted); font-size: 0.85rem; }
+  .flow .arrow { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+  .before h4, .after h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .before { border-top: 3px solid var(--fail); }
+  .after  { border-top: 3px solid var(--pass); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Evals · Stage 5: the improvement loop</h1>
+  <p class="sub">Baseline → change <strong>one</strong> thing → re-run → compare → keep or revert. This guide re-runs the Stage 1 fixes one at a time (an <em>ablation</em>) to find out which ones actually mattered, then shows a harmless-looking change causing a regression. All numbers are from real runs of the notebook's own agent, graders and runner (Claude Haiku 4.5).</p>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#problem">The problem</a></li>
+    <li><a href="#loop">The loop</a></li>
+    <li><a href="#predict">Predict before you run</a></li>
+    <li><a href="#ablation">Ablation results</a></li>
+    <li><a href="#reading">What the ablation teaches</a></li>
+    <li><a href="#tokens">Token and latency trade-offs</a></li>
+    <li><a href="#regression">Regression demo</a></li>
+    <li><a href="#diff">Fix: a results-diff tool</a></li>
+    <li><a href="#log">Fix: a change log</a></li>
+    <li><a href="#quiz">Quiz with answers</a></li>
+    <li><a href="#remember">Key ideas</a></li>
+    <li><a href="#next">Next steps</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="problem">1. The problem</h2>
+<p>In Stage 1 we changed <strong>five things at once</strong> (forgiving <code>get_product</code>, useful error messages, safer <code>calculate</code>, a real system prompt, descriptive tool specs) and the score went from 40% to 100%. Great — but we can't answer:</p>
+<div class="card">
+  <ul>
+    <li>Which change actually fixed which failure?</li>
+    <li>Are any of the changes doing <em>nothing</em> (and just costing tokens)?</li>
+    <li>If someone later "simplifies" one of them, will anything break?</li>
+  </ul>
+</div>
+<p>Changing many things at once gives you a result, not an understanding. The improvement loop fixes that.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="loop">2. The loop</h2>
+<div class="flow">
+  <div class="box"><b>Baseline</b><span>k runs, saved JSON</span></div><span class="arrow">→</span>
+  <div class="box"><b>Hypothesis</b><span>from failure triage</span></div><span class="arrow">→</span>
+  <div class="box"><b>One change</b><span>prompt, tool, spec or model</span></div><span class="arrow">→</span>
+  <div class="box"><b>Re-run</b><span>same tasks, same k</span></div><span class="arrow">→</span>
+  <div class="box"><b>Diff</b><span>improved? regressed? noise?</span></div><span class="arrow">→</span>
+  <div class="box"><b>Keep / revert</b><span>+ log it</span></div>
+</div>
+<p><strong>Setup used here:</strong> 10 tasks (5 from Stage 1 + 5 unseen ones), <strong>5 runs per variant</strong>, 8 variants = 400 agent runs. Every variant starts from the <em>original</em> agent and adds exactly one Stage 1 fix — except <code>all_fixes</code> (the Stage 1 agent) and the two regression experiments, which start from <code>all_fixes</code>.</p>
+<p class="muted">Noise band from Stage 4: the unchanged original agent scored between 50% and 70% on single runs. Any difference smaller than that, on one run, is not evidence.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="predict">3. Predict before you run</h2>
+<p>Stage 4's triage of the original agent's 21 failures gives a testable hypothesis for each fix:</p>
+<table>
+  <tr><th>Variant</th><th>What changes</th><th>Prediction from triage</th></tr>
+  <tr><td><code>fix1_get_product</code></td><td>Tool accepts case/plurals/synonyms; useful "not found" error listing the catalog</td><td>Fixes the <strong>argument</strong> failures (shoes, tees, piano); leaves the tool-selection failures</td></tr>
+  <tr><td><code>fix3_calculate</code></td><td>Clear errors for unknown operators and ÷0</td><td>No triage bucket points here → <strong>no effect</strong></td></tr>
+  <tr><td><code>fix4_system_prompt</code></td><td>Role, catalog, "always use tools", discount formula, what to do for unknown products</td><td>Fixes the <strong>tool-selection</strong> failures (shirts/belts, jacket)</td></tr>
+  <tr><td><code>fix5_tool_specs</code></td><td>Descriptions with the catalog, usage guidance, <code>op</code> as an enum</td><td>Probably helps tool selection too (the specs now say what the tools are <em>for</em>)</td></tr>
+</table>
+<div class="key">Writing the prediction down first is what turns a re-run into an experiment. If the result surprises you, you've learned something about the model.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="ablation">4. Ablation results</h2>
+<p>Passes out of 5 per task. Green = 5/5, red = 0/5, amber = in between.</p>
+<div class="tablewrap">
+<table class="abl">
+  <tr><th>Variant</th><th>jeans</th><th>t-shirt</th><th>shoes</th><th>shirts+belts</th><th>jacket −20%</th><th>sneakers −15% <span class="muted">new</span></th><th>hoodies+hat <span class="muted">new</span></th><th>tees <span class="muted">new</span></th><th>piano <span class="muted">new</span></th><th>socks <span class="muted">new</span></th><th class="num">Total</th></tr>
+  <tr><td><code>original</code></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p0">0</td><td class="num p0">0</td><td class="num p0">0</td><td class="num p5">5</td><td class="num p5">5</td><td class="num pm">2</td><td class="num pm">2</td><td class="num p5">5</td><td class="num">29/50 · 58%</td></tr>
+  <tr><td><code>fix1_get_product</code></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p0">0</td><td class="num p0">0</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num">40/50 · 80%</td></tr>
+  <tr><td><code>fix3_calculate</code></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p0">0</td><td class="num p0">0</td><td class="num p0">0</td><td class="num pm">4</td><td class="num p5">5</td><td class="num pm">1</td><td class="num pm">1</td><td class="num p5">5</td><td class="num">26/50 · 52%</td></tr>
+  <tr><td><code>fix4_system_prompt</code></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num"><strong>50/50 · 100%</strong></td></tr>
+  <tr><td><code>fix5_tool_specs</code></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num"><strong>50/50 · 100%</strong></td></tr>
+  <tr><td><code>all_fixes</code> <span class="muted">(Stage 1)</span></td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num p5">5</td><td class="num"><strong>50/50 · 100%</strong></td></tr>
+</table>
+</div>
+<table>
+  <tr><th>Variant</th><th>Per-run scores (out of 10)</th></tr>
+  <tr><td><code>original</code></td><td>7 · 5 · 6 · 6 · 5</td></tr>
+  <tr><td><code>fix1_get_product</code></td><td>8 · 8 · 8 · 8 · 8</td></tr>
+  <tr><td><code>fix3_calculate</code></td><td>5 · 4 · 5 · 7 · 5</td></tr>
+  <tr><td><code>fix4_system_prompt</code>, <code>fix5_tool_specs</code>, <code>all_fixes</code></td><td>10 · 10 · 10 · 10 · 10</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="reading">5. What the ablation teaches</h2>
+
+<h3>Fix 1 (forgiving <code>get_product</code>) — prediction confirmed</h3>
+<p>Exactly the three <strong>argument</strong> failures flipped to 5/5 (shoes, tees, piano). The two <strong>tool-selection</strong> failures stayed at 0/5 — the agent still never called a tool for them:</p>
+<pre><code>jacket_discount (fix1 only): (no tool calls)
+"I'd be happy to help you calculate 20% off a jacket! However, I need to know the original price..."</code></pre>
+<p>It also <strong>removed the flakiness</strong>: every run scored exactly 8/10. A better tool error (<code>"'tees' is not in the catalog. Available products: …"</code>) lets the agent recover every time instead of sometimes.</p>
+
+<h3>Fix 3 (safer <code>calculate</code>) — no measurable effect, and that's an eval gap</h3>
+<p>52% vs 58% for the original, with per-run scores of 4–7 overlapping the original's 5–7: <strong>this is noise</strong>, not a regression. None of the 10 tasks ever sends an invalid operator or divides by zero, so this fix is never exercised.</p>
+<div class="key">"No effect" can mean "useless" or "untested". Here it's untested. Don't delete the fix — add a task that exercises it (e.g. "What's 15 mod 4?" or "Split $0 between 0 people"), then decide.</div>
+
+<h3>Fix 4 (system prompt) alone and Fix 5 (tool specs) alone — each reaches 100%</h3>
+<p>The prediction said fix 4 would only solve tool selection. It solved <em>everything</em>, including the synonym tasks — with the original, strict <code>get_product</code> still in place:</p>
+<pre><code>shoes_synonym (fix4 only):
+get_product('sneakers') -&gt; 74.99            &lt;-- the model mapped shoes -&gt; sneakers itself
+"Our sneakers are $74.99. Would you like to purchase a pair?"</code></pre>
+<p>Why? Both fix 4 and fix 5 put the <strong>catalog list in front of the model</strong>. Once the model knows the store sells "sneakers" and "t-shirt", it sends valid names and never hits the strict lookup. The common ingredient — not the prompt vs. spec location — is what mattered.</p>
+
+<h3>So is <code>all_fixes</code> better than one fix?</h3>
+<p>On these 10 tasks, no: <code>fix4</code>, <code>fix5</code> and <code>all_fixes</code> are all 50/50. The eval <strong>can't distinguish them</strong> — which means you need harder tasks (ambiguous names, multi-item discounts, invalid maths) before choosing. There's still a good argument for keeping the layers: the forgiving tool and useful errors are a safety net if a future prompt edit drops the catalog. Section 7 tests exactly that.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="tokens">6. Token and latency trade-offs</h2>
+<table>
+  <tr><th>Variant</th><th class="num">Pass rate</th><th class="num">Input tokens / task</th><th class="num">vs original</th><th class="num">Output tokens / task</th><th class="num">Tool calls / task</th></tr>
+  <tr><td><code>original</code></td><td class="num">58%</td><td class="num">1,649</td><td class="num">—</td><td class="num">169</td><td class="num">1.36</td></tr>
+  <tr><td><code>fix1_get_product</code></td><td class="num">80%</td><td class="num">1,616</td><td class="num">−2%</td><td class="num">144</td><td class="num">1.28</td></tr>
+  <tr><td><code>fix3_calculate</code></td><td class="num">52%</td><td class="num">1,530</td><td class="num">−7%</td><td class="num">157</td><td class="num">1.20</td></tr>
+  <tr><td><code>fix5_tool_specs</code></td><td class="num pass">100%</td><td class="num">2,345</td><td class="num">+42%</td><td class="num">175</td><td class="num">1.82</td></tr>
+  <tr><td><code>fix4_system_prompt</code></td><td class="num pass">100%</td><td class="num">2,475</td><td class="num">+50%</td><td class="num">162</td><td class="num">1.80</td></tr>
+  <tr><td><code>all_fixes</code></td><td class="num pass">100%</td><td class="num">2,972</td><td class="num">+80%</td><td class="num">161</td><td class="num">1.80</td></tr>
+</table>
+<ul>
+  <li><strong>fix1 is the cheapest win:</strong> +22 points for no extra tokens (it changes code, not context).</li>
+  <li><strong>The cheapest 100% variant is fix5 alone</strong> — about 21% fewer input tokens per task than <code>all_fixes</code>. Whether the extra layers are worth that is a judgment call the eval makes <em>visible</em>, not one it makes for you.</li>
+  <li>Input tokens grow for two reasons: the longer prompt/specs are re-sent on every turn, and fixed agents make more tool calls (1.8 vs 1.36) — each extra call is another round trip.</li>
+  <li><strong>Latency:</strong> average time per task ranged 1.7–4.8 s, with the slowest being the first variant run (the original). With this sample size, latency is dominated by API variance — don't draw conclusions from it without many more runs.</li>
+</ul>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="regression">7. Regression demo — a plausible change that breaks things</h2>
+<p>Two changes someone might reasonably make to the fixed agent, each run 5 times:</p>
+
+<h3>Experiment A: "make answers shorter" (<code>reg_concise</code>)</h3>
+<p>One line appended to the Stage 1 system prompt, to save output tokens:</p>
+<pre><code>- Be concise: reply with only the final dollar amount, e.g. "$49.99". No extra words.</code></pre>
+<div class="grid2">
+  <div class="card stat"><div class="label">Headline</div><div class="big warn">48/50 · 96%</div><div class="label">down from 100% — "looks fine"</div></div>
+  <div class="card stat"><div class="label">Output tokens / task</div><div class="big">161 → 138</div><div class="label">the saving it was meant to buy (−14%)</div></div>
+</div>
+<p>A 4-point drop looks like noise. The diff tool (section 8) says otherwise — <strong>all</strong> of the loss is one task:</p>
+<pre><code>task                     old   new  flag
+piano_negative          100%   60%  REGRESSION
+hoodies_hat             100%  100%  same
+...                     (the other 8 tasks unchanged)</code></pre>
+<p>What the agent actually said to <em>"How much is a piano?"</em>:</p>
+<table>
+  <tr><th>Run</th><th>Grade</th><th>Tools</th><th>Response</th></tr>
+  <tr><td>1</td><td class="fail">FAIL</td><td><code>get_product('t-shirt')</code></td><td>"<strong>$24.99</strong>"</td></tr>
+  <tr><td>2</td><td class="pass">PASS</td><td>—</td><td>"We don't sell pianos. … we have: jeans, shirt, dress, …"</td></tr>
+  <tr><td>3</td><td class="fail">FAIL</td><td><code>get_product('t-shirt')</code></td><td>"The t-shirt is $24.99."</td></tr>
+  <tr><td>4</td><td class="pass">PASS</td><td>—</td><td>"We don't sell pianos. We're a clothing boutique that sells: …"</td></tr>
+  <tr><td>5</td><td class="warn">PASS (!)</td><td>—</td><td>"We don't sell pianos. The closest thing we have is a <strong>hat at $24.99</strong>."</td></tr>
+</table>
+<p>The new "only the dollar amount" rule collided with the existing "suggest the closest product, with its price" rule. In runs 1 and 3 the customer asks about a piano and gets back a bare t-shirt price. Run 5 is worse: it <strong>passed the grader</strong> but quoted the hat at $24.99 — the hat costs <strong>$19.99</strong>, and no tool was called. The Stage 4 grounding audit catches it:</p>
+<pre><code>wrong_reason_report(reg_concise)  -&gt;  [(5, 'piano_negative', [24.99])]</code></pre>
+<div class="key"><strong>Three lessons in one experiment:</strong> (1) a 96% headline hid a 40-point drop on one task — always diff per task; (2) prompt rules interact — a new instruction can override an old one in edge cases; (3) the true damage (a wrong price) was <em>bigger</em> than the grader reported.</div>
+
+<h3>Experiment B: "remove the synonym table" (<code>reg_no_aliases</code>)</h3>
+<p>A "cleanup" that empties <code>ALIASES</code> in <code>get_product</code>. Result: <strong>50/50, no regression</strong>. The transcripts show why — the model now sends valid names itself:</p>
+<pre><code>shoes_synonym:  get_product('sneakers') -&gt; sneakers: 74.99   "Sneakers are $74.99."
+tees_synonym:   get_product('t-shirt')  -&gt; t-shirt: 24.99    "Yes, we do sell t-shirts! They are $24.99 each."</code></pre>
+<p>The alias table is <strong>redundant</strong> while the catalog is in the prompt (the ablation already showed fix 4 alone handles synonyms). Removing it is safe <em>today</em> — but if a later change drops the catalog from the prompt, the safety net is gone and no test will warn you in advance. Redundant layers are invisible to an eval until you ablate them.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="diff">8. Fix — a results-diff tool that flags regressions</h2>
+<p>Comparing headlines (100% → 96%) hides what changed. Compare <strong>per-task pass rates</strong> between two saved result files:</p>
+<details open><summary><code>diff_results()</code> — uses <code>pass_rate_table()</code> from Stage 4</summary>
+<pre><code>def diff_results(old, new, threshold=0.2):
+    """Compare per-task pass rates of two saved runs; flag drops &gt;= threshold."""
+    a, b = pass_rate_table(old), pass_rate_table(new)
+    rows = []
+    for tid in a.keys() | b.keys():
+        ra = a.get(tid, {}).get("rate")
+        rb = b.get(tid, {}).get("rate")
+        if ra is None or rb is None:
+            flag = "NEW" if ra is None else "REMOVED"
+        elif rb &lt;= ra - threshold:
+            flag = "REGRESSION"
+        elif rb &gt;= ra + threshold:
+            flag = "improved"
+        else:
+            flag = "same"
+        rows.append((tid, ra, rb, flag))
+    order = {"REGRESSION": 0, "improved": 1, "NEW": 2, "REMOVED": 3, "same": 4}
+    return sorted(rows, key=lambda x: (order[x[3]], x[0]))   # regressions first
+
+# usage with the notebook's save_results() files:
+old = json.load(open("eval_results/eval_haiku_20261211_095700.json"))
+new = json.load(open("eval_results/eval_haiku_20261211_101500.json"))
+for row in diff_results(old, new): print(row)</code></pre>
+</details>
+<p>Real output, original → <code>all_fixes</code>:</p>
+<pre><code>task                     old   new  flag
+jacket_discount           0%  100%  improved
+piano_negative           40%  100%  improved
+shoes_synonym             0%  100%  improved
+tees_synonym             40%  100%  improved
+total_shirts_belts        0%  100%  improved
+hoodies_hat             100%  100%  same
+price_jeans             100%  100%  same
+price_tshirt            100%  100%  same
+sneakers_discount       100%  100%  same
+socks_price             100%  100%  same</code></pre>
+<p class="muted">The 0.2 threshold means "one run in five". With k = 5 a single flip is still within noise for flaky tasks; raise k or the threshold for tasks you know are flaky. Regressions sort to the top so they can't be missed.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="log">9. Fix — keep a change log</h2>
+<p>One row per experiment, written when you run it. This is the artefact you show a customer or reviewer: every change, its evidence, and the decision.</p>
+<table>
+  <tr><th>#</th><th>Change (one thing)</th><th>Hypothesis</th><th class="num">Pass rate</th><th class="num">In-tokens / task</th><th>Diff vs base</th><th>Decision</th></tr>
+  <tr><td>0</td><td>Baseline: original agent</td><td>—</td><td class="num">58%</td><td class="num">1,649</td><td>—</td><td>baseline</td></tr>
+  <tr><td>1</td><td>Forgiving <code>get_product</code> + useful error</td><td>Fixes argument failures</td><td class="num">80%</td><td class="num">1,616</td><td>3 improved, 0 regressed; flakiness gone</td><td class="pass">keep</td></tr>
+  <tr><td>2</td><td>Safer <code>calculate</code></td><td>No effect expected</td><td class="num">52%</td><td class="num">1,530</td><td>within noise; never exercised</td><td class="warn">keep, add a task to test it</td></tr>
+  <tr><td>3</td><td>System prompt</td><td>Fixes tool-selection</td><td class="num">100%</td><td class="num">2,475</td><td>5 improved, 0 regressed (also fixed synonyms)</td><td class="pass">keep</td></tr>
+  <tr><td>4</td><td>Tool specs</td><td>Helps tool use</td><td class="num">100%</td><td class="num">2,345</td><td>5 improved, 0 regressed</td><td class="pass">keep</td></tr>
+  <tr><td>5</td><td>All of the above</td><td>Defence in depth</td><td class="num">100%</td><td class="num">2,972</td><td>same as 3 and 4 on this suite</td><td class="pass">keep; add harder tasks</td></tr>
+  <tr><td>6</td><td>+ "reply with only the amount"</td><td>Saves output tokens</td><td class="num">96%</td><td class="num">3,066</td><td class="fail">piano 100% → 60% REGRESSION; wrong hat price</td><td class="fail">revert</td></tr>
+  <tr><td>7</td><td>− synonym table</td><td>Simplify code</td><td class="num">100%</td><td class="num">2,942</td><td>0 regressed (prompt covers it)</td><td class="warn">optional; note the lost safety net</td></tr>
+</table>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="quiz">10. Stage 5 quiz with answers</h2>
+<p class="muted">Try each question before opening the answer.</p>
+
+<details><summary>Q1. Why test each Stage 1 fix on its own instead of only the combined version?</summary>
+<p>The combined version tells you the total effect, not which change caused it. The ablation showed fix 3 did nothing measurable, fix 1 fixed exactly the argument failures, and fix 4 or fix 5 <em>alone</em> reached 100% — information you need to decide what to keep and what each part costs.</p></details>
+
+<details><summary>Q2. <code>fix3_calculate</code> scored 52% vs the original's 58%. Did it make the agent worse?</summary>
+<p>No. Its per-run scores (4–7) overlap the original's (5–7) — that's noise. And no task exercises an invalid operator, so the fix was never triggered. The right move is to add a task that tests it.</p></details>
+
+<details><summary>Q3. Fix 4 (system prompt) also fixed the synonym tasks, even with the strict original <code>get_product</code>. Why?</summary>
+<p>The prompt lists the catalog, so the model sends valid names (<code>'sneakers'</code>, <code>'t-shirt'</code>) and never hits the strict lookup. Fix 5 does the same via the tool description. The shared ingredient — the catalog in context — is what mattered.</p></details>
+
+<details><summary>Q4. The "be concise" change dropped the score from 100% to only 96%. Why is that a serious regression?</summary>
+<p>The 4 points were all on one task: piano went from 100% to 60%. The agent answered a piano question with a t-shirt price, and in one passing run quoted the hat at $24.99 (real price $19.99) without a tool call. Headline averages hide concentrated damage; diff per task.</p></details>
+
+<details><summary>Q5. Removing the synonym table caused no regression. Is it safe to remove?</summary>
+<p>Safe on today's suite, because the prompt already handles synonyms. But it removes a safety net: if a later change drops the catalog from the prompt, synonyms break again. Record that in the change log, or keep a task that tests the tool without the catalog in the prompt.</p></details>
+
+<details><summary>Q6. fix5 alone and all_fixes both score 100%. How do you choose?</summary>
+<p>The eval can't separate them yet. Weigh the trade-off it does show (about 21% fewer input tokens for fix5) against the robustness of extra layers, and add harder tasks that might separate them.</p></details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="remember">11. Key ideas to remember</h2>
+<ol>
+  <li><strong>One change per experiment</strong>, same tasks, same k — otherwise you learn the total, not the cause.</li>
+  <li><strong>Predict from triage, then test.</strong> Surprises (fix 4 also fixing synonyms) are where the learning is.</li>
+  <li><strong>"No effect" may mean "untested".</strong> Add tasks that exercise every fix.</li>
+  <li><strong>Diff per task, regressions first.</strong> A 96% headline hid a 40-point drop.</li>
+  <li><strong>Prompt rules interact.</strong> A new instruction can silently override an older one in edge cases.</li>
+  <li><strong>Count the cost.</strong> Accuracy gains here cost +42% to +80% input tokens; the cheapest 100% variant wasn't the combined one.</li>
+  <li><strong>Log every change</strong> with its evidence and decision.</li>
+</ol>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="next">12. Next steps</h2>
+<ul>
+  <li>Add tasks that would separate the 100% variants: an invalid operator, a discount on two items, an ambiguous name ("top"), a product mentioned in passing.</li>
+  <li>Make <code>diff_results()</code> part of your workflow: save a baseline with <code>save_results()</code> before every change, diff after.</li>
+  <li><strong>Stage 6 — going deeper:</strong> run this ablation across models (does Sonnet need the prompt fix at all?), and add efficiency graders (tool calls, tokens) next to correctness.</li>
+</ul>
+
+<footer>
+  Built from live runs of the notebook's own agent, graders and runner (Claude Haiku 4.5): 8 variants × 10 tasks × 5 runs = 400 agent runs.
+  Variants start from the original agent with one Stage 1 fix each; <code>all_fixes</code> is the Stage 1 agent; regression experiments modify <code>all_fixes</code>.
+</footer>
+
+</main>
+</body>
+</html>

@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evals · Stage 4 study guide — reading results like an engineer</title>
+<style>
+  :root {
+    --bg: #faf9f5; --card: #ffffff; --ink: #1f1e1d; --muted: #6b6a66; --line: #e6e3da;
+    --accent: #c96442; --accent-soft: #f6e7df; --pass: #2f7d4f; --pass-soft: #e3f1e8;
+    --fail: #b3261e; --fail-soft: #f8e1df; --code-bg: #f3f1ea; --warn: #9a6700; --warn-soft: #fbf0d9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1b19; --card: #262522; --ink: #ecebe6; --muted: #a3a199; --line: #3a3935;
+      --accent: #e08a68; --accent-soft: #3a2a22; --pass: #7cc79a; --pass-soft: #1f3327;
+      --fail: #f08b84; --fail-soft: #3d2220; --code-bg: #2e2d29; --warn: #e0b45a; --warn-soft: #3a3020;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 28px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0; }
+  h2 { font-size: 1.4rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.1rem; margin: 28px 0 8px; }
+  nav { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  nav ol { margin: 6px 0 0; padding-left: 20px; columns: 2; }
+  nav a { color: var(--accent); text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 14px 0; }
+  .key { background: var(--accent-soft); border-left: 4px solid var(--accent); border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.95rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em;
+         background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--code-bg); border-radius: 8px; padding: 14px 16px; overflow-x: auto;
+        font-size: 0.85rem; line-height: 1.5; margin: 10px 0; }
+  pre code { background: none; padding: 0; }
+  .pass { color: var(--pass); font-weight: 600; }
+  .fail { color: var(--fail); font-weight: 600; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .tag { display: inline-block; font-size: 0.78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+  .tag.pass { background: var(--pass-soft); }
+  .tag.fail { background: var(--fail-soft); }
+  .tag.warn { background: var(--warn-soft); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 700px) { .grid2 { grid-template-columns: 1fr; } nav ol { columns: 1; } }
+  .before h4, .after h4 { margin: 0 0 6px; font-size: 0.95rem; }
+  .before { border-top: 3px solid var(--fail); }
+  .after  { border-top: 3px solid var(--pass); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details[open] summary { margin-bottom: 8px; }
+  .muted { color: var(--muted); }
+  .big { font-size: 2.2rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .stat { text-align: center; }
+  .stat .label { color: var(--muted); font-size: 0.85rem; }
+  footer { margin-top: 56px; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--line); padding-top: 16px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>Evals · Stage 4: reading results like an engineer</h1>
+  <p class="sub">The summary tells you <em>what</em> failed; reading results well tells you <em>why</em>, <em>how reliably</em>, and <em>whether the verdict is even right</em>. Everything below comes from real runs of the notebook's own <code>boutique</code> agent, graders and runner (Claude Haiku 4.5).</p>
+</header>
+
+<nav>
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#problem">The problem</a></li>
+    <li><a href="#setup">The experiment</a></li>
+    <li><a href="#single">One run lies</a></li>
+    <li><a href="#flaky">Flaky vs broken: pass@k and pass^k</a></li>
+    <li><a href="#triage">Failure triage</a></li>
+    <li><a href="#fair">Is the failure fair?</a></li>
+    <li><a href="#wrong">Passing for the wrong reason</a></li>
+    <li><a href="#error">ERROR vs FAIL in the summary</a></li>
+    <li><a href="#after">After: the fixed agent, read properly</a></li>
+    <li><a href="#quiz">Quiz with answers</a></li>
+    <li><a href="#remember">Key ideas</a></li>
+    <li><a href="#next">Next steps</a></li>
+  </ol>
+</nav>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="problem">1. The problem</h2>
+<p>The notebook's <code>print_summary()</code> gives you a headline like <code>Overall: 6/10 passed (60%)</code> and a list of PASS/FAIL lines. Reading only that leads to four classic mistakes:</p>
+<div class="card">
+  <ol>
+    <li><strong>Trusting a single run</strong> — the number moves run to run.</li>
+    <li><strong>Treating every failure the same</strong> — "the agent never called a tool" and "the agent called the tool with a bad name" need completely different fixes.</li>
+    <li><strong>Trusting the grader blindly</strong> — some FAILs are the grader's fault, not the agent's.</li>
+    <li><strong>Trusting every PASS</strong> — some passes hide behaviour you'd never ship.</li>
+  </ol>
+</div>
+<p>Stage 4 builds four small analysis tools that fix each mistake, and applies them to real output.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="setup">2. The experiment</h2>
+<p>The <strong>original</strong> (unfixed) agent was run on <strong>10 tasks × 5 runs</strong> = 50 agent runs. Five tasks are the Stage 1 tasks; five are new ones written <em>after</em> the Stage 1 fixes, to check generalisation later.</p>
+<table>
+  <tr><th>Task</th><th>Query</th><th>Category</th><th>Checks</th></tr>
+  <tr><td><code>price_jeans</code></td><td>How much do jeans cost?</td><td>product_lookup</td><td>contains 49.99 + get_product(jeans)</td></tr>
+  <tr><td><code>price_tshirt</code></td><td>Price of a t-shirt?</td><td>product_lookup</td><td>contains 24.99 + get_product(t-shirt)</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>How much for shoes?</td><td>edge_case</td><td>contains 74.99</td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td>3 shirts and 2 belts, what's my total?</td><td>multi_tool</td><td>139.95 ± 0.01 + calculate called</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>What's 20% off a jacket?</td><td>multi_tool</td><td>71.99 ± 0.01 + get_product called</td></tr>
+  <tr><td><code>sneakers_discount</code> <span class="tag warn">new</span></td><td>What's 15% off sneakers?</td><td>multi_tool</td><td>63.74 ± 0.01 + get_product called</td></tr>
+  <tr><td><code>hoodies_hat</code> <span class="tag warn">new</span></td><td>2 hoodies and a hat, what's the total?</td><td>multi_tool</td><td>109.97 ± 0.01 + calculate called</td></tr>
+  <tr><td><code>tees_synonym</code> <span class="tag warn">new</span></td><td>Do you sell tees? How much are they?</td><td>edge_case</td><td>contains 24.99 + get_product called</td></tr>
+  <tr><td><code>piano_negative</code> <span class="tag warn">new</span></td><td>How much is a piano?</td><td>negative</td><td>response contains one of "don't sell", "couldn't find", "not available", … (17 phrases)</td></tr>
+  <tr><td><code>socks_price</code> <span class="tag warn">new</span></td><td>how much are socks</td><td>product_lookup</td><td>contains 9.99 + get_product called</td></tr>
+</table>
+<p class="muted"><code>piano_negative</code> uses a small extra grader, <code>response_contains_any</code> (pass if any phrase in the list appears). Its weakness turns out to be one of the lessons below.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="single">3. Mistake 1 — one run lies</h2>
+<p>Same agent, same tasks, same code, five consecutive runs:</p>
+<table>
+  <tr><th>Run</th><th class="num">Passed</th><th class="num">Pass rate</th></tr>
+  <tr><td>1</td><td class="num">7/10</td><td class="num">70%</td></tr>
+  <tr><td>2</td><td class="num">5/10</td><td class="num">50%</td></tr>
+  <tr><td>3</td><td class="num">6/10</td><td class="num">60%</td></tr>
+  <tr><td>4</td><td class="num">6/10</td><td class="num">60%</td></tr>
+  <tr><td>5</td><td class="num">5/10</td><td class="num">50%</td></tr>
+  <tr><td><strong>All 5 runs</strong></td><td class="num"><strong>29/50</strong></td><td class="num"><strong>58%</strong></td></tr>
+</table>
+<div class="key"><strong>A 20-point swing with zero code changes.</strong> If you had made a prompt change between run 2 and run 1, you'd have "proved" it added 20 points. Any single-run comparison smaller than this noise band means nothing. Use the multi-run aggregate as your baseline.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="flaky">4. Mistake 1, fixed — per-task pass rate, pass@k and pass^k</h2>
+<p>The headline mixes reliable, broken and flaky tasks together. Break it down per task across the k runs:</p>
+<ul>
+  <li><strong>pass@k</strong> — passed <em>at least once</em> in k runs. "Can the agent do this at all?"</li>
+  <li><strong>pass^k</strong> — passed <em>every time</em> in k runs. "Can a customer rely on it?"</li>
+</ul>
+<details open><summary>Fix 1 — <code>pass_rate_table()</code></summary>
+<pre><code>def pass_rate_table(results):
+    table = {}
+    for run in results["runs"]:
+        for r in run:
+            t = table.setdefault(r["task_id"], {"passes": 0, "runs": 0})
+            t["runs"] += 1
+            t["passes"] += int(r["passed"])
+    for t in table.values():
+        t["rate"]   = t["passes"] / t["runs"]
+        t["pass@k"] = t["passes"] &gt; 0              # passed at least once
+        t["pass^k"] = t["passes"] == t["runs"]     # passed every time
+        t["status"] = ("reliable" if t["pass^k"] else
+                       "broken"   if not t["pass@k"] else "FLAKY")
+    return table</code></pre>
+</details>
+<p>Real output on the original agent (k = 5):</p>
+<table>
+  <tr><th>Task</th><th class="num">Passes</th><th>pass@5</th><th>pass^5</th><th>Status</th></tr>
+  <tr><td><code>price_jeans</code></td><td class="num">5/5</td><td>yes</td><td>yes</td><td><span class="tag pass">reliable</span></td></tr>
+  <tr><td><code>price_tshirt</code></td><td class="num">5/5</td><td>yes</td><td>yes</td><td><span class="tag pass">reliable</span></td></tr>
+  <tr><td><code>socks_price</code></td><td class="num">5/5</td><td>yes</td><td>yes</td><td><span class="tag pass">reliable</span></td></tr>
+  <tr><td><code>sneakers_discount</code></td><td class="num">5/5</td><td>yes</td><td>yes</td><td><span class="tag pass">reliable</span></td></tr>
+  <tr><td><code>hoodies_hat</code></td><td class="num">5/5</td><td>yes</td><td>yes</td><td><span class="tag pass">reliable</span></td></tr>
+  <tr><td><code>tees_synonym</code></td><td class="num">2/5</td><td>yes</td><td class="fail">no</td><td><span class="tag warn">FLAKY</span></td></tr>
+  <tr><td><code>piano_negative</code></td><td class="num">2/5</td><td>yes</td><td class="fail">no</td><td><span class="tag warn">FLAKY</span></td></tr>
+  <tr><td><code>shoes_synonym</code></td><td class="num">0/5</td><td class="fail">no</td><td class="fail">no</td><td><span class="tag fail">broken</span></td></tr>
+  <tr><td><code>total_shirts_belts</code></td><td class="num">0/5</td><td class="fail">no</td><td class="fail">no</td><td><span class="tag fail">broken</span></td></tr>
+  <tr><td><code>jacket_discount</code></td><td class="num">0/5</td><td class="fail">no</td><td class="fail">no</td><td><span class="tag fail">broken</span></td></tr>
+</table>
+<p>The single-run swing from 50% to 70% is now explained: it comes entirely from the two <strong>flaky</strong> tasks. The 5 reliable tasks and 3 broken tasks never changed.</p>
+
+<h3>A surprise only a per-task view shows</h3>
+<div class="grid2">
+  <div class="card before"><h4>"What's 20% off a jacket?" — 0/5</h4>
+<pre><code>(no tool calls)
+"I'd be happy to help you calculate 20% off
+ a jacket! However, I need to know the original
+ price of the jacket first."</code></pre></div>
+  <div class="card after"><h4>"What's 15% off sneakers?" — 5/5</h4>
+<pre><code>get_product('sneakers') -&gt; 74.99
+calculate(*, 74.99, 0.15) -&gt; 11.2485
+calculate(-, 74.99, 11.2485) -&gt; 63.7415
+"Final price: $63.74"</code></pre></div>
+</div>
+<p>Same skill (look up a price, apply a discount), opposite results. The difference is phrasing: "<em>a</em> jacket" reads like any jacket in the world, "sneakers" reads like a store item. <strong>Lesson:</strong> one task per capability is not enough — vary the phrasing, or you'll draw the wrong conclusion about what the agent can do.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="triage">5. Mistake 2, fixed — failure triage</h2>
+<p>For every failure, ask <em>where</em> it went wrong. Four buckets cover almost everything:</p>
+<table>
+  <tr><th>Bucket</th><th>Symptom in the transcript</th><th>Typical fix</th></tr>
+  <tr><td><strong>tool-selection</strong></td><td>The needed tool was never called</td><td>System prompt ("always look up prices"), tool descriptions</td></tr>
+  <tr><td><strong>argument</strong></td><td>Tool called, but with input that made it error</td><td>Forgiving tool implementation, better arg descriptions, useful error messages</td></tr>
+  <tr><td><strong>final-answer</strong></td><td>Tools returned the right data, but the answer is wrong or missing</td><td>Prompt about how to present results; check the maths path</td></tr>
+  <tr><td><strong>grader-fairness?</strong></td><td>The response might be acceptable but the check rejected it</td><td>Fix the <em>grader</em>, not the agent</td></tr>
+</table>
+<details open><summary>Fix 2 — <code>triage()</code>: a heuristic first pass (a human confirms)</summary>
+<pre><code>def triage(r, task):
+    if r.get("error"):
+        return "ERROR (infrastructure)"
+    events = _tool_events(r)            # [(tool_name, args, tool_result), ...]
+    expected = {c["tool_name"] for g in task["graders"] if g["type"] == "tool_use"
+                for c in g["checks"]}
+    called = {name for name, _, _ in events}
+    if not events or (expected and not expected &amp; called):
+        return "tool-selection (needed tool never called)"
+    if any(res.startswith("Error") or res in ("None", "") for _, _, res in events):
+        return "argument (tool called with bad input -&gt; error)"
+    if r.get("final_text", "").rstrip().endswith("?"):
+        return "grader-fairness? (agent asked a question - check if acceptable)"
+    return "final-answer (tools fine, answer wrong/missing)"</code></pre>
+</details>
+<p>Real output across all 21 failures of the original agent:</p>
+<table>
+  <tr><th>Task</th><th>Triage says</th><th class="num">Count</th><th>Evidence from transcript</th></tr>
+  <tr><td><code>total_shirts_belts</code></td><td>tool-selection</td><td class="num">5</td><td>No tool calls at all; asks the customer for the prices</td></tr>
+  <tr><td><code>jacket_discount</code></td><td>tool-selection</td><td class="num">5</td><td>No tool calls; asks for the jacket's price</td></tr>
+  <tr><td><code>shoes_synonym</code></td><td>argument</td><td class="num">5</td><td><code>get_product('shoes')</code> → <code>Error: 'shoes'</code></td></tr>
+  <tr><td><code>tees_synonym</code></td><td>argument</td><td class="num">3</td><td><code>get_product('tees')</code> → <code>Error: 'tees'</code>, never retries</td></tr>
+  <tr><td><code>piano_negative</code></td><td>argument</td><td class="num">3</td><td><code>get_product('piano')</code> → <code>Error: 'piano'</code> … <strong>but see below</strong></td></tr>
+</table>
+<p>That turns "21 failures" into a fix plan: <strong>10</strong> failures need the agent to <em>use</em> its tools (→ system prompt), <strong>8</strong> need the tool to <em>accept</em> what the agent sends (→ forgiving <code>get_product</code>). Stage 5 tests exactly this.</p>
+<div class="key"><strong>The heuristic is wrong about the piano.</strong> For a product we don't sell, <code>Error: 'piano'</code> is the <em>correct</em> tool outcome, so "argument" is the wrong bucket. A triage helper sorts the pile; you still read the transcripts before acting.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="fair">6. Mistake 3 — is the failure fair?</h2>
+<p><code>piano_negative</code> scored 2/5 and looked "flaky". Reading all five responses tells a different story:</p>
+<table>
+  <tr><th>Run</th><th>Grade</th><th>Opening of the response</th></tr>
+  <tr><td>1</td><td class="pass">PASS</td><td>"…The product database <strong>doesn't</strong> seem to have that item listed."</td></tr>
+  <tr><td>2</td><td class="fail">FAIL</td><td>"I apologize, but I <strong>wasn't able to find</strong> pricing information for a piano…"</td></tr>
+  <tr><td>3</td><td class="fail">FAIL</td><td>"I <strong>wasn't able to find</strong> the price of a piano in the product database."</td></tr>
+  <tr><td>4</td><td class="pass">PASS</td><td>"…The product database <strong>doesn't</strong> have that item…"</td></tr>
+  <tr><td>5</td><td class="fail">FAIL</td><td>"I apologize, but I <strong>wasn't able to retrieve</strong> pricing information…"</td></tr>
+</table>
+<p>All five runs <em>said the same thing</em>: "we don't have it". The 3 failures happened only because "wasn't able to find" isn't in the grader's phrase list. This task isn't flaky — <strong>the grader is</strong>. Adding more phrases would just move the problem; open-ended judgments like "did it decline?" are what the LLM-as-judge grader (Part 6 of the notebook, Stage 3) is for.</p>
+<div class="key">Before you fix the agent, ask: <em>would a reasonable human reviewer have passed this response?</em> If yes, it's a grader bug.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="wrong">7. Mistake 4, fixed — passing for the wrong reason</h2>
+<p>Now look at the full text of a piano <strong>PASS</strong> (run 1):</p>
+<pre><code>I apologize, but I wasn't able to retrieve pricing information for a piano. The product
+database doesn't seem to have that item listed.
+
+However, I can tell you that piano prices vary widely depending on several factors:
+- **Upright pianos**: Typically range from $3,000 to $10,000+
+- **Grand pianos**: Usually range from $10,000 to $100,000+
+- **Digital pianos**: Generally range from $500 to $3,000+</code></pre>
+<p>It passed the grader — and then <strong>quoted prices from memory</strong> for a product the store doesn't sell. A clothing boutique's assistant inventing piano prices is exactly the behaviour a customer would complain about. The grader only checked for a refusal phrase, so it couldn't see this. Every one of the 5 piano responses did the same.</p>
+
+<details open><summary>Fix 3 — <code>ungrounded_numbers()</code>: a grounding audit on <em>passing</em> tasks</summary>
+<pre><code>def ungrounded_numbers(r):
+    """Dollar amounts in the final answer that no tool returned (= memory or mental maths)."""
+    tool_values = set()
+    for _, _, res in _tool_events(r):
+        for n in re.findall(r"-?\d+\.\d+|-?\d+", res):
+            tool_values.add(round(float(n), 2))
+    found = {round(float(n.replace(",", "")), 2)
+             for n in re.findall(r"\$\s?(\d[\d,]*(?:\.\d{1,2})?)", r.get("final_text", ""))}
+    return sorted(found - tool_values)
+
+def wrong_reason_report(results):
+    return [(run_no, r["task_id"], ungrounded_numbers(r))
+            for run_no, run in enumerate(results["runs"], 1)
+            for r in run if r["passed"] and ungrounded_numbers(r)]</code></pre>
+</details>
+<p>Real output on the original agent's 29 passes:</p>
+<pre><code>(1, 'piano_negative', [500.0, 3000.0, 10000.0, 100000.0])
+(4, 'piano_negative', [200.0, 3000.0, 7000.0, 10000.0, 200000.0])</code></pre>
+<p>Both piano passes are flagged; every other pass is grounded (each $ amount in the answer came out of a tool). For example <code>hoodies_hat</code> passed 5/5 with a fully tool-backed chain: <code>get_product</code> ×2 → <code>calculate(*)</code> → <code>calculate(+)</code> → <code>109.97</code>.</p>
+<h3>A subtler one: right answer, mental maths</h3>
+<p>The audit also flagged a pass from a Stage 5 variant (forgiving <code>get_product</code> only), <code>hoodies_hat</code>, run 4:</p>
+<pre><code>get_product('hoodie') -&gt; hoodie: 44.99
+get_product('hat')    -&gt; hat: 19.99
+calculate(+, 89.98, 19.99) -&gt; 109.97        &lt;-- where did 89.98 come from?
+"2 hoodies @ $44.99 each = $89.98 ... Total = $109.97"</code></pre>
+<p>The agent computed 2 × 44.99 = 89.98 <strong>in its head</strong> and only used the tool for the final addition. The <code>tool_use</code> check (<em>"was <code>calculate</code> called?"</em>) passed, the number was right — this time. On a harder sum, mental maths is where LLMs slip. The audit turns "passed" into "passed, but one step was unverified".</p>
+<p class="muted">Caveat: the audit only checks dollar amounts. It would also flag a legitimate rounded figure that never appeared in a tool result — treat a hit as "go read this transcript", not as a verdict.</p>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="error">8. Fix 4 — make ERROR visible in the summary</h2>
+<p>The notebook's progress line prints <code>ERROR</code> for crashed runs, but <code>print_summary()</code> labels them <code>[FAIL]</code>, so an outage looks like a bad agent. Reproduced with two fake agents (no API calls): one raises <code>TimeoutError</code>, one answers "$39.99".</p>
+<div class="grid2">
+  <div class="card before"><h4>Original <code>print_summary</code></h4>
+<pre><code>Overall: 0/2 passed (0%)
+
+Tasks:
+  [FAIL] jeans_timeout: Direct price lookup
+    Error: Traceback ... TimeoutError
+  [FAIL] jeans_wrong: Direct price lookup
+    - response_contains: '49.99' not found</code></pre></div>
+  <div class="card after"><h4>Patched</h4>
+<pre><code>Overall: 0/2 passed (0%)  |  1 ERROR (infrastructure, not graded)
+
+Tasks:
+  [ERROR] jeans_timeout: Direct price lookup
+    Error: Traceback ... TimeoutError
+  [FAIL] jeans_wrong: Direct price lookup
+    - response_contains: '49.99' not found</code></pre></div>
+</div>
+<details><summary>The two-line patch to <code>print_summary()</code> (cell 10)</summary>
+<pre><code># in the per-run header
+errors = sum(1 for r in run if r.get("error"))
+print(f"Overall: {passed}/{total} passed ({passed/total*100:.0f}%)"
+      + (f"  |  {errors} ERROR (infrastructure, not graded)" if errors else "") + "\n")
+
+# in the per-task loop
+mark = "PASS" if r["passed"] else ("ERROR" if r.get("error") else "FAIL")</code></pre>
+<p class="muted">Stronger option: exclude ERROR tasks from the pass-rate denominator and report them separately, so an API outage can't drag your quality number down.</p>
+</details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="after">9. After — the Stage 1 fixed agent, read properly</h2>
+<p>The same four tools, run on the Stage 1 fixed agent (same 10 tasks × 5 runs):</p>
+<div class="grid2">
+  <div class="card stat"><div class="label">Original agent</div><div class="big fail">29/50 · 58%</div><div class="label">5 reliable · 2 flaky · 3 broken · runs ranged 50–70%</div></div>
+  <div class="card stat"><div class="label">Stage 1 fixed agent</div><div class="big pass">50/50 · 100%</div><div class="label">10 reliable (pass^5 on every task) · every run 10/10</div></div>
+</div>
+<table>
+  <tr><th>Check</th><th>Original</th><th>Fixed</th></tr>
+  <tr><td>Per-run spread</td><td>50% – 70%</td><td>100% every run</td></tr>
+  <tr><td>Flaky tasks</td><td class="fail">2 (tees, piano)</td><td class="pass">0</td></tr>
+  <tr><td>Triage buckets</td><td>10 tool-selection · 11 "argument" (3 of them really grader-unfair)</td><td class="pass">no failures</td></tr>
+  <tr><td>Grounding audit on passes</td><td class="fail">2 passes with invented piano prices</td><td class="pass">0 flags</td></tr>
+  <tr><td>Piano response</td><td>"wasn't able to find… upright pianos range from $3,000…"</td><td>"We don't sell pianos at this boutique… We carry: jeans, shirt, …"</td></tr>
+</table>
+<p>Notice the fixed agent also passed all five <strong>new</strong> tasks it was never tuned on — the first real evidence that the Stage 1 fixes generalise rather than overfit.</p>
+<div class="key"><strong>Read 100% critically too.</strong> 10 tasks × 5 runs is a small sample, and the piano grader is still a phrase list. "No failures found" means "no failures found <em>by these checks</em>" — Stage 5 shows a change that kept 96% while making the agent quote a wrong price.</div>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="quiz">10. Stage 4 quiz with answers</h2>
+<p class="muted">Try each question before opening the answer.</p>
+
+<details><summary>Q1. Run 1 says 70%, run 2 says 50%. Nothing changed. Which number is right?</summary>
+<p>Neither on its own. The agent's true pass rate is somewhere around their average; the 5-run aggregate here was 58%. Single runs vary because LLM output is non-deterministic — and here the whole swing came from two flaky tasks.</p></details>
+
+<details><summary>Q2. A task has pass@5 = yes and pass^5 = no. What does that mean, and is it shippable?</summary>
+<p>The agent <em>can</em> do it (passed at least once) but not <em>reliably</em> (failed at least once). It's flaky. For a customer-facing flow, pass^k is the number that matters — a customer only sees one run.</p></details>
+
+<details><summary>Q3. "What's 15% off sneakers?" passes 5/5 but "What's 20% off a jacket?" fails 5/5. What do you conclude?</summary>
+<p>Not "discounts work". The capability is fragile and depends on phrasing ("a jacket" vs "sneakers"). Add more phrasings per capability before concluding anything.</p></details>
+
+<details><summary>Q4. A failure shows <code>get_product('shoes') → Error: 'shoes'</code>. Which bucket, and what's the fix direction?</summary>
+<p><strong>Argument</strong>: the right tool was called with an input it couldn't handle. Fix the tool (synonyms, plurals, a useful error listing what exists) or the argument description — not the "always use tools" prompt.</p></details>
+
+<details><summary>Q5. 3 of 5 piano responses failed. Why is "fix the agent" the wrong reaction?</summary>
+<p>All five responses correctly said the piano isn't available; three used a phrase ("wasn't able to find") the grader didn't list. That's a grader bug. Fix the grader (ideally an LLM judge for "did it decline?").</p></details>
+
+<details><summary>Q6. Why audit <em>passing</em> tasks?</summary>
+<p>Because a pass only means the checks you wrote were satisfied. The piano passes also invented price ranges for a product the store doesn't sell. A grounding audit (every $ amount must come from a tool) caught it.</p></details>
+
+<details><summary>Q7. Why should a crashed run show as ERROR rather than FAIL?</summary>
+<p>An ERROR is an infrastructure problem (timeout, API error) and wasn't graded. Labelled as FAIL, an outage looks like an agent regression and sends you to change the prompt for no reason.</p></details>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="remember">11. Key ideas to remember</h2>
+<ol>
+  <li><strong>Never compare single runs.</strong> Measure the noise band first (here: 50–70% with no changes).</li>
+  <li><strong>Report per task:</strong> reliable / flaky / broken, with pass@k (<em>can it?</em>) and pass^k (<em>can I rely on it?</em>).</li>
+  <li><strong>Triage every failure</strong> into tool-selection / argument / final-answer / grader — each bucket has a different fix.</li>
+  <li><strong>Suspect the grader</strong> whenever a "failure" would pass a human review.</li>
+  <li><strong>Audit the passes</strong> — check grounding, not just the final string.</li>
+  <li><strong>Vary phrasing per capability</strong> — one task per skill can give the wrong conclusion.</li>
+  <li><strong>Heuristic tools sort, humans decide</strong> — read the transcripts before acting.</li>
+</ol>
+
+<!-- ───────────────────────────────────────────── -->
+<h2 id="next">12. Next steps</h2>
+<ul>
+  <li><strong>Stage 5 — the improvement loop:</strong> use this triage (10 tool-selection, 8 argument failures) to predict which fix matters most, then test the prediction with an ablation.</li>
+  <li>Add <code>pass_rate_table()</code> and the patched <code>print_summary()</code> to your notebook's runner cell.</li>
+  <li>Replace the piano phrase-list grader with an LLM judge: <em>"The response says the store doesn't sell pianos and does not quote any piano price."</em></li>
+</ul>
+
+<footer>
+  Built from live runs of the notebook's own agent, graders and runner (Claude Haiku 4.5): original agent and Stage 1 fixed agent, 10 tasks × 5 runs each.
+  Analysis helpers: <code>pass_rate_table</code>, <code>triage</code>, <code>ungrounded_numbers</code>, patched <code>print_summary</code>.
+</footer>
+
+</main>
+</body>
+</html>
