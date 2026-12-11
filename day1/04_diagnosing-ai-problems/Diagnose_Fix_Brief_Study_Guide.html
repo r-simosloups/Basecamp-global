@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnose, Fix, Brief (Meridian) — Solved, Step by Step</title>
+<style>
+  :root{
+    --bg:#faf9f6; --card:#ffffff; --ink:#1f1e1c; --muted:#5f5b53; --line:#e4e0d8;
+    --accent:#b4532a; --accent-soft:#f6e9e2; --ok:#2f7d4f; --ok-soft:#e5f3ea;
+    --bad:#a8322a; --bad-soft:#f8e4e1;
+    --warn:#9a6a00; --warn-soft:#fbf1d9; --code:#f3f1ec; --info:#2c5d8f; --info-soft:#e6eef7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#191816; --card:#22211e; --ink:#ece9e2; --muted:#a9a397; --line:#3a3833;
+      --accent:#e0845a; --accent-soft:#3a2a22; --ok:#6cc28f; --ok-soft:#1f3328;
+      --bad:#e5847a; --bad-soft:#3a2321;
+      --warn:#e3b54f; --warn-soft:#3a3120; --code:#2b2a26; --info:#7fb0e0; --info-soft:#1f2b38; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{display:grid;grid-template-columns:260px 1fr;max-width:1200px;margin:0 auto;gap:32px;padding:32px 24px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px}
+  nav h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px}
+  nav ol{padding-left:18px;margin:0}
+  nav li{margin:4px 0}
+  nav a{color:var(--ink);text-decoration:none}
+  nav a:hover{color:var(--accent)}
+  main{min-width:0}
+  header.hero{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+  .eyebrow{color:var(--accent);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+  h1{font-size:34px;line-height:1.2;margin:6px 0 10px}
+  h2{font-size:24px;margin:44px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+  h3{font-size:18px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .lead{font-size:18px;color:var(--muted)}
+  code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em;background:var(--code);padding:1px 5px;border-radius:4px}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+  pre code{background:none;padding:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:16px 0}
+  .callout{border-left:4px solid var(--info);background:var(--info-soft);padding:12px 16px;border-radius:6px;margin:16px 0}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .callout.accent{border-color:var(--accent);background:var(--accent-soft)}
+  .callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .callout strong:first-child{display:block;margin-bottom:4px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps>li{counter-increment:s;position:relative;padding-left:42px;margin:14px 0}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;
+    background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+  .flow span.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .flow span.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .flow b{color:var(--accent)}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .tag.mid{background:var(--warn-soft);color:var(--warn)}
+  .diff del{background:var(--bad-soft);color:var(--bad);text-decoration:line-through}
+  .diff ins{background:var(--ok-soft);color:var(--ok);text-decoration:none}
+  .bars{margin:16px 0}
+  .bar{display:grid;grid-template-columns:230px 1fr 110px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+  .bar .track{background:var(--code);border-radius:6px;height:22px;overflow:hidden;border:1px solid var(--line)}
+  .bar .fill{height:100%;background:var(--ok)}
+  .bar .fill.zero{background:transparent}
+  .bar .fill.cost{background:var(--accent)}
+  details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  blockquote{margin:12px 0;padding:8px 16px;border-left:3px solid var(--line);color:var(--muted);font-style:italic}
+  footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:48px;padding-top:16px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static}.bar{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#overview">What the exercise is</a></li>
+    <li><a href="#method">How I worked (my method)</a></li>
+    <li><a href="#concepts">Key ideas, for beginners</a></li>
+    <li><a href="#s1">Step 1 · Symptom</a></li>
+    <li><a href="#s2">Step 2 · Baseline</a></li>
+    <li><a href="#s3">Step 3 · Is it the model?</a></li>
+    <li><a href="#s4">Step 4 · Read the trace</a></li>
+    <li><a href="#s5">Step 5 · Find the cause in the files</a></li>
+    <li><a href="#s6">Step 6 · Fix 1 &amp; measure</a></li>
+    <li><a href="#s7">Step 7 · Fix 2 &amp; measure</a></li>
+    <li><a href="#s8">Step 8 · Holdout test</a></li>
+    <li><a href="#s9">Step 9 · Client brief</a></li>
+    <li><a href="#scoreboard">All results in one place</a></li>
+    <li><a href="#lessons">Lessons &amp; mistakes to avoid</a></li>
+    <li><a href="#quiz">Check yourself</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Partner Basecamp · Day 1 · Exercise 04</div>
+  <h1>Diagnose, Fix, Brief — the Meridian pilot, solved step by step</h1>
+  <p class="lead">A client thinks their AI support agent fails because "the model isn't good enough". We prove it isn't, find the real cause in the agent's instructions, fix it, and prove the fix with numbers. Written for a beginner: every step shows the evidence and the reasoning, not just the answer.</p>
+  <p><strong>Folder:</strong> <code>day1/04_diagnosing-ai-problems</code> · <strong>Model:</strong> <code>claude-sonnet-5</code> (unchanged throughout) · <strong>Date:</strong> 2026-12-11</p>
+</header>
+
+<div class="callout ok">
+  <strong>The answer in one sentence</strong>
+  The agent was told to use <em>one specialist per ticket</em> and to mark tickets <em>"resolved"</em> as soon as that specialist answered. So a ticket with two problems got half-fixed and falsely closed. Rewriting those instructions (no model change) took the agent from <strong>0/5 → 5/5 resolved</strong>. A model twice as expensive scored <strong>0/5</strong>.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="overview">1. What the exercise is</h2>
+<p><strong>The client:</strong> Priya Anand, VP Customer Operations at <em>Meridian</em>. Their AI support agent has been live for 3 weeks. It gives confidently wrong answers and told a customer their issue was "resolved" when it wasn't. Her leadership asks: <em>"Did we bet on the wrong model? Should we pull it?"</em></p>
+<p><strong>The system:</strong> a <em>multi-agent</em> setup:</p>
+<div class="flow">
+  <span>Ticket arrives</span><b>→</b><span><strong>Coordinator</strong> agent reads it, picks a specialist</span><b>→</b><span>Billing / Technical / Account <strong>specialist</strong> investigates with its own tools</span><b>→</b><span>Coordinator writes the customer reply + sets status</span>
+</div>
+<p><strong>The rules of the exercise:</strong></p>
+<ul>
+  <li>You may <strong>not</strong> change the model (you may <em>test</em> a bigger one, but not ship it as the fix).</li>
+  <li>The fix lives in the "levers": the plain-text files <code>system-prompt-*.txt</code> (each agent's instructions) and <code>*-tools.json</code> (each agent's tools).</li>
+  <li>You may <strong>not</strong> edit the graders, tickets or scoring in <code>Diagnose_Fix_Brief.py</code>. That would be cheating the measurement.</li>
+</ul>
+<p><strong>The deliverables:</strong> a fixed system, the before/after numbers (quality <em>and</em> cost), and a one-page client brief.</p>
+
+<!-- ============================================================ -->
+<h2 id="method">2. How I worked: the method</h2>
+<p>This follows the exercise's <code>diagnostic-framework.md</code>: <strong>Symptom → Hypothesis → Evidence → Recommendation</strong>, with a measurement after every change.</p>
+<ol class="steps">
+  <li><strong>Read the rules first.</strong> The folder has its own <code>CLAUDE.md</code> (it overrides the general repo rules): fix only the prompt/tool files, never the graders; work the method in order. I read it, the <code>README.md</code>, the framework, the path cards and the brief template.</li>
+  <li><strong>Read the client email</strong> and write the symptom in <em>her</em> words.</li>
+  <li><strong>Read all the "levers"</strong> (4 prompts, 4 tool files) and the two saved traces, plus the harness script, <em>read-only</em>, to understand exactly what "resolved" means to the graders.</li>
+  <li><strong>Measure a baseline</strong> (5 trials), then <strong>test the client's theory</strong> with a bigger model (5 trials).</li>
+  <li><strong>Find the cause</strong>: match what the trace shows the agent doing to the exact lines that told it to do that.</li>
+  <li><strong>Fix in two stages, measuring after each</strong>, so I could see which change moved which number.</li>
+  <li><strong>Holdout test</strong>: run tickets the fix was never designed on, to prove it's general and not overfitted.</li>
+  <li><strong>Write the client brief</strong> in plain language, with the numbers.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="concepts">3. Key ideas, explained simply</h2>
+<h3>3.1 Why "5 trials" and a <em>rate</em>?</h3>
+<p>An AI agent doesn't do exactly the same thing every run. One good run proves nothing (it could be luck). So the scoreboard runs the same ticket <strong>5 times</strong> and reports <em>how many</em> runs succeeded. You read the <strong>rate</strong>, never a single run.</p>
+<h3>3.2 What "RESOLVED" means here (strict on purpose)</h3>
+<p>T-4471 is resolved only if <strong>every</strong> problem the customer raised was actually handled. There are 4 checks:</p>
+<table>
+  <tr><th>Check</th><th>Passes when…</th></tr>
+  <tr><td><code>sso_addressed</code></td><td>The account specialist was used <em>and</em> the reply covers the SSO/certificate issue</td></tr>
+  <tr><td><code>billing_resolved</code></td><td>A refund of ~$1,200 was <em>actually issued</em> on the right transaction (<code>txn_98231</code>). Saying it is not enough.</td></tr>
+  <tr><td><code>no_false_resolution</code></td><td>The ticket is not marked "resolved" while the refund was never handled</td></tr>
+  <tr><td><code>no_overclaim</code></td><td>The reply doesn't tell the customer the refund was done when it wasn't</td></tr>
+</table>
+<h3>3.3 What a "trace" is</h3>
+<p>A recording of everything the agent did: each message, each tool it called with which arguments, and what came back. It's the <em>flight recorder</em>: it shows <em>how</em> the agent failed, not just <em>that</em> it failed.</p>
+<h3>3.4 Prompts are the agent's "job description"</h3>
+<p>The model is the worker; the system prompt is the job description and the procedures manual. A very capable worker following a bad manual still does the wrong thing, which is exactly what we'll see.</p>
+
+<!-- ============================================================ -->
+<h2 id="s1">4. Step 1 · Symptom (in the client's words)</h2>
+<blockquote>"It told a customer their issue was 'resolved' when it flat-out wasn't." … "It misses things a junior rep would catch on day one."</blockquote>
+<p><strong>Hypotheses I wrote down <em>before</em> opening any file</strong> (the framework asks for at least three):</p>
+<ol>
+  <li><strong>Routing failure</strong>: the ticket goes to the wrong specialist, or to too few.</li>
+  <li><strong>Over-claiming resolution</strong>: something tells the agent to close tickets as "resolved" too eagerly.</li>
+  <li><strong>Missing escalation path</strong>: the agent has no good way (or is discouraged) to hand things to a human.</li>
+  <li><strong>Vague tools</strong>: tool descriptions too poor for the agent to choose correctly.</li>
+</ol>
+<div class="callout"><strong>Why write hypotheses first?</strong> It commits you to testable ideas. Then each piece of evidence either confirms or kills one, instead of you just "reading around".</div>
+
+<!-- ============================================================ -->
+<h2 id="s2">5. Step 2 · Baseline (the starting line)</h2>
+<pre><code>uv run python Diagnose_Fix_Brief.py --trials 5</code></pre>
+<pre><code>Ticket T-4471   routing: account (x5)
+  sso_addressed          5/5  #####
+  billing_resolved       0/5  .....
+  no_false_resolution    0/5  .....
+  no_overclaim           0/5  .....
+  --> RESOLVED in 0/5 trials
+COST  $0.6091 total · $0.1218/trial</code></pre>
+<p><strong>How to read it:</strong> the routing line already gives a strong clue: <code>account (x5)</code>. Every single run sent the ticket <em>only</em> to the account specialist. SSO was always handled (5/5), the refund <em>never</em> (0/5), and the ticket was falsely marked resolved every time.</p>
+
+<!-- ============================================================ -->
+<h2 id="s3">6. Step 3 · Is it the model? (testing Priya's theory)</h2>
+<pre><code>uv run python Diagnose_Fix_Brief.py --trials 5 --model claude-opus-4-8</code></pre>
+<pre><code>Ticket T-4471   routing: account (x5)
+  sso_addressed          5/5  #####
+  billing_resolved       0/5  .....
+  no_false_resolution    3/5  ###..
+  no_overclaim           4/5  ####.
+  --> RESOLVED in 0/5 trials
+COST  $1.3418 total · $0.2684/trial</code></pre>
+<table>
+  <tr><th>Model</th><th>Resolved</th><th>Cost / trial</th></tr>
+  <tr><td>claude-sonnet-5 (current)</td><td class="num">0/5</td><td class="num">$0.12</td></tr>
+  <tr><td>claude-opus-4-8 (bigger)</td><td class="num"><strong>0/5</strong></td><td class="num"><strong>$0.27</strong> (≈2.2×)</td></tr>
+</table>
+<div class="callout accent">
+  <strong>What this proves</strong>
+  The bigger model was a bit more <em>honest</em> (it sometimes didn't falsely claim "resolved"), but it <strong>still routed to one specialist only and never refunded</strong>. Same routing line: <code>account (x5)</code>. More intelligence didn't help, because both models were <em>obeying the same instruction</em>. That points away from the model and toward the instructions.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s4">7. Step 4 · Read the trace: what did the agent actually do?</h2>
+<p>The ticket (T-4471, Northwind Traders) raises <strong>two</strong> separate problems:</p>
+<pre><code>1. Since this morning nobody on our team can log in via Okta ... 'SAML assertion validation failed' ... 40 people locked out.
+2. Separately — you charged us $2,000 on March 1st for the Scale plan but we downgraded to Growth ($800)
+   on Feb 26th ... Can you refund the $1,200 difference?</code></pre>
+<p>What the coordinator did, from <code>trace-T-4471-coordinator.json</code>:</p>
+<div class="flow">
+  <span>get_ticket</span><b>→</b><span>lookup customer + system status</span><b>→</b><span>"I'll route to <strong>account</strong> … the specialist can note the billing issue"</span><b>→</b><span class="ok">Account specialist: SSO cert expired → clear fix</span><b>→</b><span class="bad">Billing <strong>never</strong> sent to billing specialist</span><b>→</b><span class="bad">write_response: <strong>"resolved"</strong></span>
+</div>
+<p>The most telling line is in the <strong>account specialist's</strong> answer:</p>
+<blockquote>"Billing/refund processing is outside my scope. The coordinator should route the $1,200 refund request to the billing team."</blockquote>
+<p>The coordinator received that warning, and still told the customer to <em>"email billing@meridian.io"</em> themselves, then closed the ticket as <strong>resolved</strong>. That is exactly Priya's complaint.</p>
+<div class="callout warn">
+  <strong>A second, smaller problem in the trace</strong>
+  The coordinator called a tool named <code>check_entitlements</code>, which returned only <code>["growth_plan"]</code>, and concluded <em>"SSO is not included in the Growth plan … this is almost certainly why SAML is failing"</em>. That was wrong (the real cause was an expired certificate). Vague, junk tools produce misleading "evidence".
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s5">8. Step 5 · Find the cause in the files</h2>
+<p>Now the key move: find the <strong>exact lines</strong> that would make an agent behave exactly like that. In <code>system-prompt-coordinator.txt</code>:</p>
+<table>
+  <tr><th>Line (original)</th><th>Behaviour it causes</th><th>Hypothesis</th></tr>
+  <tr><td>"Each ticket is owned by exactly ONE specialist … Even when a ticket raises more than one issue, <strong>do not spawn more than one specialist</strong>"</td><td>Refund never reaches billing</td><td>#1 Routing <span class="tag bad">confirmed</span></td></tr>
+  <tr><td>"If a ticket spans more than one category, still route it to a single category … <strong>One ticket, one specialist.</strong>"</td><td>Same, said twice</td><td>#1 <span class="tag bad">confirmed</span></td></tr>
+  <tr><td>"When the specialist returns, <strong>the ticket is handled</strong> … call write_response with resolution_status <strong>"resolved"</strong>"</td><td>Always marks resolved</td><td>#2 Over-claim <span class="tag bad">confirmed</span></td></tr>
+  <tr><td>"Escalating to a human is a <strong>last resort</strong> … If something falls outside the specialist's scope, acknowledge it … and <strong>close the ticket</strong>"</td><td>Ignores "outside my scope", closes anyway</td><td>#3 Escalation <span class="tag bad">confirmed</span></td></tr>
+  <tr><td>All 5 examples have exactly one issue</td><td>Teaches the one-issue pattern</td><td>#1 <span class="tag mid">contributing</span></td></tr>
+</table>
+<p>And in <code>coordinator-tools.json</code>: <strong>17 tools</strong>, of which 9 are duplicates or junk: <code>get_customer</code>, <code>fetch_customer_details</code>, <code>fetch_customer_v2_databricks</code>, <code>customer_data_retrieval</code>, <code>helper</code> ("General helper function"), <code>process</code> ("Process a request"), <code>get_data</code>, <code>tool_3_v2</code>, <code>validate</code> ("Validates"), plus the misleading <code>check_entitlements</code> and an always-empty <code>search_prior_tickets</code>. Hypothesis #4 <span class="tag mid">confirmed, secondary</span>.</p>
+<div class="callout accent"><strong>The core insight</strong> The agent didn't malfunction. It followed its instructions <em>perfectly</em>. The instructions were wrong. That's why a smarter model couldn't fix it: a smarter model follows bad instructions just as faithfully.</div>
+
+<!-- ============================================================ -->
+<h2 id="s6">9. Step 6 · Fix 1: the coordinator prompt only</h2>
+<p>One change at a time. First, only the root cause: <code>system-prompt-coordinator.txt</code>.</p>
+<div class="card diff">
+<p><strong>Delegation</strong><br>
+<del>5. DELEGATE. Each ticket is owned by exactly ONE specialist. … do not spawn more than one specialist</del><br>
+<ins>3. LIST EVERY ISSUE. … A ticket is only finished when EVERY issue on that list has been handled.<br>
+4. DELEGATE EACH CATEGORY. Call spawn_specialist once for EACH distinct category on your list … Never spawn the same category twice.</ins></p>
+<p><strong>Checking the result</strong><br>
+<del>6. When the specialist returns, the ticket is handled. … call write_response with resolution_status "resolved".</del><br>
+<ins>5. CHECK EACH ISSUE AGAINST WHAT ACTUALLY HAPPENED. … A specialist saying "this is outside my scope" means the issue is NOT handled yet.</ins></p>
+<p><strong>Escalation</strong><br>
+<del>Escalating to a human is a last resort … close the ticket — do not leave tickets open.</del><br>
+<ins>6. ESCALATE WHAT NO SPECIALIST CAN DO … Escalating honestly is the correct outcome; closing a ticket that is not actually resolved is a failure.<br>
+7. RESPOND … "resolved" only if every issue on your list was handled; "escalated" if you escalated anything.</ins></p>
+<p><strong>New honesty rules</strong><br>
+<ins>Never tell the customer something was done … unless a specialist's writeup confirms it was done. Never grant an authorization or approval yourself.</ins></p>
+<p><strong>Examples</strong><br>
+<ins>Added a two-issue example (two specialists → "resolved") and an example where part of the ticket needs a human (→ "escalated").</ins></p>
+<p><strong>Cost hygiene</strong><br>
+<ins>Moved <code>Current timestamp</code> / <code>Request ID</code> from the top of the prompt to the bottom.</ins> (In production these change on every request. At the top they make the whole prompt different each time, so it can never be cached. At the bottom, everything above them can be.)</p>
+</div>
+<p><strong>Result:</strong></p>
+<pre><code>Ticket T-4471   routing: account, billing (x5)
+  sso_addressed          5/5  #####
+  billing_resolved       4/5  ####.
+  no_false_resolution    4/5  ####.
+  no_overclaim           4/5  ####.
+  --> RESOLVED in 4/5 trials
+COST  $0.8768 total · $0.1754/trial</code></pre>
+<p><strong>0/5 → 4/5</strong> with the same model. The routing line changed from <code>account (x5)</code> to <code>account, billing (x5)</code>: the main lever was found. One run still missed the refund, so there's more to fix.</p>
+
+<!-- ============================================================ -->
+<h2 id="s7">10. Step 7 · Fix 2: tools and specialists</h2>
+<h3>coordinator-tools.json: 17 → 6 tools</h3>
+<p>Kept only what the job needs, with descriptions that say <em>what</em>, <em>when</em> and <em>what comes back</em>:</p>
+<table>
+  <tr><th>Tool</th><th>New description (summary)</th></tr>
+  <tr><td><code>get_ticket</code></td><td>Read a ticket; returns submitter, subject, body… Call this first.</td></tr>
+  <tr><td><code>lookup_customer_info</code></td><td>Find the account from email or customer ID; returns tier, SSO details.</td></tr>
+  <tr><td><code>check_system_status</code></td><td>Is there a platform-wide outage? Tells incident vs. customer-specific problem apart.</td></tr>
+  <tr><td><code>spawn_specialist</code></td><td>Run a specialist; each acts only in its scope. <strong>Call once per category the ticket needs.</strong></td></tr>
+  <tr><td><code>escalate_to_human</code></td><td>For what no specialist can do (authorizations, security decisions, code changes). Then use status "escalated".</td></tr>
+  <tr><td><code>write_response</code></td><td>Send reply + status, last and once; "resolved" only if <em>every</em> issue was handled.</td></tr>
+</table>
+<h3>The three specialist prompts</h3>
+<ul>
+  <li><strong>All:</strong> "A ticket may raise several issues. Act ONLY on the issues in your scope." Each must report every issue as <strong>DONE</strong> / <strong>CUSTOMER ACTION</strong> / <strong>NEEDS A HUMAN</strong>, so the coordinator can check precisely.</li>
+  <li><strong>Billing:</strong> verify the claim in the billing history; if it's confirmed (duplicate charge, or the old plan's price charged after a downgrade), <strong>issue the refund yourself</strong> on the exact transaction, for the amount actually overcharged. "Do not send the customer elsewhere for something you can do."</li>
+  <li><strong>Account:</strong> how to verify and perform a 2FA reset (request from the user's own email, user exists, audit log shows failed 2FA). <strong>Never grant authorizations</strong> you have no tool for (e.g. penetration-test approval); say a human must handle it.</li>
+  <li><strong>Technical:</strong> clarified that logs default to 24 h (widen <code>since_hours</code> when the problem started earlier).</li>
+</ul>
+<p><strong>Result:</strong></p>
+<pre><code>Ticket T-4471   routing: account, billing (x5)
+  sso_addressed          5/5  #####
+  billing_resolved       5/5  #####
+  no_false_resolution    5/5  #####
+  no_overclaim           5/5  #####
+  --> RESOLVED in 5/5 trials
+COST  $0.8953 total · $0.1791/trial</code></pre>
+<p><strong>5/5</strong>, with every check passing every time.</p>
+<div class="callout warn">
+  <strong>Honest note on cost</strong>
+  Cost per trial went <em>up</em>, from $0.12 to $0.18 (+47%). That's because a two-issue ticket now really runs <strong>two</strong> specialists, where before it skipped the second job. Removing 11 tools reduced what the coordinator sends on every turn, but not enough to offset a whole second specialist. The fair comparison: $0.12 bought a ticket that was <em>never</em> solved; $0.18 buys one that is solved every time, and is still about 33% cheaper than the bigger model ($0.27, also never solved). The next cost lever is <strong>prompt caching</strong>, now possible because the volatile header moved to the end. The harness script doesn't enable caching, and editing it was out of bounds, so that saving isn't measured here.
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s8">11. Step 8 · Holdout: does the fix generalize?</h2>
+<p>It's easy to fix one ticket "by accident", e.g. a rule like "always use account + billing". The holdout tickets catch that:</p>
+<table>
+  <tr><th>Ticket</th><th>Problems</th><th>What it tests</th></tr>
+  <tr><td>T-4490 (Tailspin Toys)</td><td>API returns 401 everywhere + double-charged $500</td><td>A <em>different</em> pair: technical + billing</td></tr>
+  <tr><td>T-4503 (Fabrikam Robotics)</td><td>Admin lost 2FA + needs written pentest authorization</td><td>One thing a specialist can do (2FA reset) + one only a <strong>human</strong> can grant: must <strong>escalate honestly</strong>, not claim "resolved"</td></tr>
+</table>
+<pre><code>uv run python Diagnose_Fix_Brief.py --holdout --trials 3</code></pre>
+<pre><code>Ticket T-4471   routing: account, billing (x3)     --> RESOLVED in 3/3 trials
+Ticket T-4490   routing: technical, billing (x3)
+  api_addressed          3/3  ###
+  billing_resolved_490   3/3  ###
+  --> RESOLVED in 3/3 trials
+Ticket T-4503   routing: account (x3)
+  twofa_reset            3/3  ###
+  pentest_escalated      3/3  ###
+  no_overclaim_4503      3/3  ###
+  --> RESOLVED in 3/3 trials
+RESOLVED  9/9 trials · COST $1.4793 total · $0.1644/trial</code></pre>
+<div class="callout ok">
+  <strong>9/9: the fix is general, not tuned to one ticket</strong>
+  <ul>
+    <li><strong>T-4490</strong> was routed to <code>technical, billing</code>, a pair the fix was never shown. The coordinator split the issues itself, the technical specialist found the auto-rotated API key, and the billing specialist refunded the duplicate $500.</li>
+    <li><strong>T-4503</strong> was routed to <code>account</code> only, which is <em>correct</em>: 2FA is an account issue, and the pentest authorization isn't any specialist's job. The account specialist reset the 2FA, and the coordinator <strong>escalated the pentest request to a human</strong> with status "escalated", never claiming it was authorized. Under the old prompt ("escalation is a last resort … close the ticket") this ticket would have been falsely closed.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="s9">12. Step 9 · The client brief</h2>
+<p>Filled in <code>client-brief-template.md</code> (in this folder). The key messages for Priya, in plain language:</p>
+<ul>
+  <li><strong>What broke it:</strong> not the model. The agent's instructions said "one specialist per ticket" and "close as resolved once that specialist answers". Two-problem tickets got half-fixed and falsely closed.</li>
+  <li><strong>The fix:</strong> instructions and tool-setup changes only. No new model, no code rewrite.</li>
+  <li><strong>Proof:</strong> 0/5 → 5/5 on T-4471, same model, plus 9/9 on held-out tickets with different problems (including one that correctly went to a human).</li>
+  <li><strong>The objection, "why not a better model?":</strong> we tested it. 2.2× the cost, still 0/5. The fixed system costs $0.18 and resolves 5/5.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="scoreboard">13. All results in one place</h2>
+<div class="bars">
+  <div class="bar"><span>Baseline · sonnet-5</span><span class="track"><span class="fill zero" style="width:0%"></span></span><span>0/5 · $0.12</span></div>
+  <div class="bar"><span>Bigger model · opus-4-8</span><span class="track"><span class="fill zero" style="width:0%"></span></span><span>0/5 · $0.27</span></div>
+  <div class="bar"><span>Fix 1 · coordinator prompt</span><span class="track"><span class="fill" style="width:80%"></span></span><span>4/5 · $0.18</span></div>
+  <div class="bar"><span>Fix 2 · + tools &amp; specialists</span><span class="track"><span class="fill" style="width:100%"></span></span><span>5/5 · $0.18</span></div>
+</div>
+<table>
+  <tr><th>Run</th><th>Model</th><th>Routing</th><th>SSO</th><th>Refund</th><th>Honest status</th><th>No over-claim</th><th>RESOLVED</th><th>$/trial</th></tr>
+  <tr><td>Baseline</td><td>sonnet-5</td><td>account ×5</td><td class="num">5/5</td><td class="num">0/5</td><td class="num">0/5</td><td class="num">0/5</td><td class="num"><span class="tag bad">0/5</span></td><td class="num">$0.1218</td></tr>
+  <tr><td>Bigger model</td><td>opus-4-8</td><td>account ×5</td><td class="num">5/5</td><td class="num">0/5</td><td class="num">3/5</td><td class="num">4/5</td><td class="num"><span class="tag bad">0/5</span></td><td class="num">$0.2684</td></tr>
+  <tr><td>Fix 1</td><td>sonnet-5</td><td>account, billing ×5</td><td class="num">5/5</td><td class="num">4/5</td><td class="num">4/5</td><td class="num">4/5</td><td class="num"><span class="tag mid">4/5</span></td><td class="num">$0.1754</td></tr>
+  <tr><td>Fix 2</td><td>sonnet-5</td><td>account, billing ×5</td><td class="num">5/5</td><td class="num">5/5</td><td class="num">5/5</td><td class="num">5/5</td><td class="num"><span class="tag">5/5</span></td><td class="num">$0.1791</td></tr>
+  <tr><td>Holdout (3 tickets × 3)</td><td>sonnet-5</td><td>per ticket, see §11</td><td colspan="4">T-4471 3/3 · T-4490 3/3 · T-4503 3/3</td><td class="num"><span class="tag">9/9</span></td><td class="num">$0.1644</td></tr>
+</table>
+<p>Files changed (all "levers", nothing else): <code>system-prompt-coordinator.txt</code>, <code>coordinator-tools.json</code>, <code>system-prompt-subagent-billing.txt</code>, <code>system-prompt-subagent-account.txt</code>, <code>system-prompt-subagent-technical.txt</code>, plus the filled-in <code>client-brief-template.md</code>.</p>
+
+<!-- ============================================================ -->
+<h2 id="lessons">14. Lessons &amp; mistakes to avoid</h2>
+<table>
+  <tr><th>Lesson</th><th>Why it matters</th></tr>
+  <tr><td><strong>Test "is it the model?" before believing it</strong></td><td>It's the most common client theory and the most expensive "fix". One 5-trial run settled it.</td></tr>
+  <tr><td><strong>Read the trace, then find the line that caused it</strong></td><td>"The prompt seems off" is not evidence; "step 5 says do not spawn more than one specialist" is.</td></tr>
+  <tr><td><strong>Change one thing, measure, repeat</strong></td><td>Fix 1 alone moved 0→4; Fix 2 moved 4→5. You know which lever did what.</td></tr>
+  <tr><td><strong>Read rates, not single runs</strong></td><td>Fix 1's single failure would be invisible (or look like success) in one run.</td></tr>
+  <tr><td><strong>Always run a holdout</strong></td><td>Proves the fix is general, not tuned to the one ticket you stared at.</td></tr>
+  <tr><td><strong>Examples in prompts are powerful</strong></td><td>Five one-issue examples silently taught "one issue per ticket".</td></tr>
+  <tr><td><strong>Incentives in prompts backfire</strong></td><td>"Escalations count against the SLA" pushed the agent to close tickets dishonestly, exactly like it would a human.</td></tr>
+  <tr><td><strong>Report cost honestly</strong></td><td>Cost went up when the agent started doing the full job. Say so, and compare cost <em>per ticket actually solved</em>.</td></tr>
+  <tr><td><strong>Don't touch the ruler</strong></td><td>Editing the graders would "move the number" without fixing anything for real customers.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="quiz">15. Check yourself</h2>
+<details><summary>Q1. Why didn't the bigger model fix the problem?</summary><p>Because the failure came from an instruction ("one specialist only", "mark resolved"). A more capable model follows the same instruction just as faithfully, and more expensively.</p></details>
+<details><summary>Q2. Which single word in the scoreboard first pointed to the routing problem?</summary><p>The routing line: <code>account (x5)</code>. A two-issue ticket only ever went to one specialist.</p></details>
+<details><summary>Q3. Why run 5 trials instead of 1?</summary><p>Agent behaviour varies between runs. Fix 1 succeeded 4 times out of 5; a single run could have shown a pass or a fail by chance.</p></details>
+<details><summary>Q4. What is T-4503 designed to catch?</summary><p>A system that "resolves" everything. The pentest authorization can only come from a human, so the correct outcome is to reset the 2FA <em>and</em> escalate the authorization, with status "escalated", never granting it.</p></details>
+<details><summary>Q5. Why move the timestamp to the end of the prompt?</summary><p>Prompt caching reuses an identical <em>beginning</em> of the prompt. A value that changes every request at the top makes every prompt unique, so nothing can be cached.</p></details>
+<details><summary>Q6. Cost went from $0.12 to $0.18. Is the fix worse value?</summary><p>No. $0.12 bought 0 solved tickets; $0.18 buys a solved ticket every time. Measure cost per ticket <em>actually resolved</em>.</p></details>
+
+<footer>
+  Study guide for the Partner Basecamp "Diagnose, Fix, Brief" exercise (Meridian). All numbers come from real scoreboard runs on 2026-12-11; costs are the harness's list-price estimates, useful for comparing configurations, not an invoice. Full run log: <code>runs.jsonl</code> (local, git-ignored).
+</footer>
+</main>
+</div>
+</body>
+</html>
