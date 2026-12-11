@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: polish-only-request
+expected_outcome: |
+  Even though the prompt does not mention a sidebar, the app gets the SaaS shell with a left sidebar,
+  a token-based spacing scale applied to shared styles and views, no behavior or dependency changes,
+  and a passing build.

@@ -1,0 +1,55 @@
+{
+  "expectations": [
+    {
+      "text": "The production build (npm run build) succeeds",
+      "passed": true,
+      "evidence": " | \u2713 built in 589ms"
+    },
+    {
+      "text": "The root layout no longer has a top header containing the route links",
+      "passed": true,
+      "evidence": "1 <header> block(s) in App.vue, 0 contain router-link"
+    },
+    {
+      "text": "A labelled sidebar <nav aria-label> links to every route defined in the router",
+      "passed": true,
+      "evidence": "nav files: ['src\\\\components\\\\AppSidebar.vue']; routes ['/', '/inventory', '/orders', '/demand', '/spending', '/reports']; missing []; sidebar naming: True"
+    },
+    {
+      "text": "A spacing scale of at least 6 CSS custom properties is defined in :root",
+      "passed": true,
+      "evidence": "10 spacing vars: ['--space-0', '--space-1', '--space-10', '--space-12', '--space-2', '--space-3', '--space-4', '--space-5', '--space-6', '--space-8']"
+    },
+    {
+      "text": "No dependencies were added or removed in package.json",
+      "passed": true,
+      "evidence": "now {'dependencies': ['axios', 'vue', 'vue-router'], 'devDependencies': ['@vitejs/plugin-vue', 'vite']} vs orig {'dependencies': ['axios', 'vue', 'vue-router'], 'devDependencies': ['@vitejs/plugin-vue', 'vite']}"
+    },
+    {
+      "text": "No sticky offset tied to the old header height (top: 70px) remains",
+      "passed": true,
+      "evidence": "files with top: 70px: []"
+    },
+    {
+      "text": "No emojis were added to .vue files",
+      "passed": true,
+      "evidence": "1 emoji-range chars now vs 1 originally"
+    },
+    {
+      "text": "Header widgets (LanguageSwitcher, ProfileMenu) are still rendered in the new layout",
+      "passed": true,
+      "evidence": "missing: []"
+    },
+    {
+      "text": "The Reports nav label is translated (key in en.js and ja.js, not hard-coded)",
+      "passed": true,
+      "evidence": "key in en+ja: True; hard-coded in nav: False"
+    }
+  ],
+  "summary": {
+    "passed": 9,
+    "failed": 0,
+    "total": 9,
+    "pass_rate": 1.0
+  }
+}

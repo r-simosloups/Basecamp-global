@@ -1,0 +1,15 @@
+{
+  "eval_name": "polish-only-request",
+  "prompt": "Our ops dashboard (Vue, in client/) looks dated and the spacing is all over the place from page to page. Make it look like a professional modern SaaS product and make the spacing consistent.\n\nInput files: the Vue app in client/",
+  "assertions": [
+    "The production build (npm run build) succeeds",
+    "The root layout no longer has a top header containing the route links",
+    "A labelled sidebar <nav aria-label> links to every route defined in the router",
+    "A spacing scale of at least 6 CSS custom properties is defined in :root",
+    "No dependencies were added or removed in package.json",
+    "No sticky offset tied to the old header height (top: 70px) remains",
+    "No emojis were added to .vue files",
+    "Header widgets (LanguageSwitcher, ProfileMenu) are still rendered in the new layout",
+    "The Reports nav label is translated (key in en.js and ja.js, not hard-coded)"
+  ]
+}

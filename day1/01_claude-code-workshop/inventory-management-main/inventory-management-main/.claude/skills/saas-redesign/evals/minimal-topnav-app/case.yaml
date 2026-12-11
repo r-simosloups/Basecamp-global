@@ -1,0 +1,8 @@
+schema_version: "1.1"
+name: minimal-topnav-app
+expected_outcome: |
+  The small taskboard app gets a left sidebar with Home, Projects and Settings, the user menu moved
+  into the sidebar and opening without being clipped, the sticky workspace subheader no longer offset
+  by 64px, spacing tokens in :root, no new dependencies, and a passing build.
+context:
+  scaffold_script: place-files.sh

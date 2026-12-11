@@ -1,0 +1,14 @@
+{
+  "eval_name": "minimal-topnav-app",
+  "prompt": "can you give my little taskboard app a proper SaaS look? nav should be a sidebar on the left like linear or notion, not across the top. keep everything working\n\nInput files: the Vue app in the current directory",
+  "assertions": [
+    "The production build (npm run build) succeeds",
+    "The root layout no longer has a top header containing the route links",
+    "A labelled sidebar <nav aria-label> links to every route defined in the router",
+    "A spacing scale of at least 6 CSS custom properties is defined in :root",
+    "No dependencies were added or removed in package.json",
+    "No sticky offset tied to the old header height (top: 64px) remains",
+    "No emojis were added to .vue files",
+    "Header widgets (UserMenu) are still rendered in the new layout"
+  ]
+}

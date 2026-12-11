@@ -1,0 +1,15 @@
+{
+  "eval_name": "inventory-app-sidebar",
+  "prompt": "Redesign this Vue app (it's in client/) into a modern SaaS-style interface. I want the navigation as a vertical sidebar on the left instead of the top bar, consistent spacing everywhere, and a polished professional look. Don't break any of the existing features.\n\nInput files: the Vue app in client/",
+  "assertions": [
+    "The production build (npm run build) succeeds",
+    "The root layout no longer has a top header containing the route links",
+    "A labelled sidebar <nav aria-label> links to every route defined in the router",
+    "A spacing scale of at least 6 CSS custom properties is defined in :root",
+    "No dependencies were added or removed in package.json",
+    "No sticky offset tied to the old header height (top: 70px) remains",
+    "No emojis were added to .vue files",
+    "Header widgets (LanguageSwitcher, ProfileMenu) are still rendered in the new layout",
+    "The Reports nav label is translated (key in en.js and ja.js, not hard-coded)"
+  ]
+}

@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: inventory-app-sidebar
+expected_outcome: |
+  The inventory app's top nav is replaced by a left sidebar containing all six routes with icons,
+  the language switcher and profile menu moved into the sidebar, design tokens added to :root,
+  FilterBar no longer offset by the old header height, the hard-coded Reports label translated
+  in en and ja, no new dependencies, and the production build passes.
