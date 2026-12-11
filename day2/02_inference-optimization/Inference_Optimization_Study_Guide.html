@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Margin Call: Inference Optimization, Step by Step</title>
+<style>
+  :root{
+    --bg:#faf9f6; --card:#ffffff; --ink:#1f1e1c; --muted:#5f5b53; --line:#e4e0d8;
+    --accent:#b4532a; --accent-soft:#f6e9e2; --ok:#2f7d4f; --ok-soft:#e5f3ea;
+    --bad:#a8322a; --bad-soft:#f8e4e1;
+    --warn:#9a6a00; --warn-soft:#fbf1d9; --code:#f3f1ec; --info:#2c5d8f; --info-soft:#e6eef7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#191816; --card:#22211e; --ink:#ece9e2; --muted:#a9a397; --line:#3a3833;
+      --accent:#e0845a; --accent-soft:#3a2a22; --ok:#6cc28f; --ok-soft:#1f3328;
+      --bad:#e5847a; --bad-soft:#3a2321;
+      --warn:#e3b54f; --warn-soft:#3a3120; --code:#2b2a26; --info:#7fb0e0; --info-soft:#1f2b38; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{display:grid;grid-template-columns:260px 1fr;max-width:1200px;margin:0 auto;gap:32px;padding:32px 24px}
+  nav{position:sticky;top:24px;align-self:start;font-size:14px;max-height:calc(100vh - 48px);overflow:auto}
+  nav h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 8px;border:0;padding:0}
+  nav ol{padding-left:18px;margin:0}
+  nav li{margin:4px 0}
+  nav a{color:var(--ink);text-decoration:none}
+  nav a:hover{color:var(--accent)}
+  main{min-width:0}
+  header.hero{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+  .eyebrow{color:var(--accent);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em}
+  h1{font-size:34px;line-height:1.2;margin:6px 0 10px}
+  h2{font-size:24px;margin:44px 0 12px;padding-top:8px;border-top:1px solid var(--line)}
+  h3{font-size:18px;margin:26px 0 8px}
+  p{margin:10px 0}
+  .lead{font-size:18px;color:var(--muted)}
+  code{font-family:ui-monospace,"Cascadia Code",Consolas,monospace;font-size:.9em;background:var(--code);padding:1px 5px;border-radius:4px}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow:auto;font-size:13.5px;line-height:1.5;white-space:pre-wrap}
+  pre code{background:none;padding:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:16px 0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .callout{border-left:4px solid var(--info);background:var(--info-soft);padding:12px 16px;border-radius:6px;margin:16px 0}
+  .callout.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+  .callout.accent{border-color:var(--accent);background:var(--accent-soft)}
+  .callout.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .callout strong:first-child{display:block;margin-bottom:4px}
+  table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:var(--code)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .steps{counter-reset:s;list-style:none;padding:0}
+  .steps>li{counter-increment:s;position:relative;padding-left:42px;margin:14px 0}
+  .steps>li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;
+    background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .flow span{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px}
+  .flow span.bad{border-color:var(--bad);background:var(--bad-soft)}
+  .flow span.ok{border-color:var(--ok);background:var(--ok-soft)}
+  .flow b{color:var(--accent)}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font-weight:600}
+  .tag.bad{background:var(--bad-soft);color:var(--bad)}
+  .tag.mid{background:var(--warn-soft);color:var(--warn)}
+  details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:10px 0}
+  summary{cursor:pointer;font-weight:600}
+  .q{font-weight:700;color:var(--accent)}
+  footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);margin-top:48px;padding-top:16px}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#story">The story in 60 seconds</a></li>
+    <li><a href="#basics">Basics you need first</a></li>
+    <li><a href="#mental">The mental model (two formulas)</a></li>
+    <li><a href="#seven">The 7 questions</a></li>
+    <li><a href="#walk">Step-by-step walkthrough</a></li>
+    <li><a href="#sprint">The sprint: what to change</a></li>
+    <li><a href="#traps">Accuracy traps in the data</a></li>
+    <li><a href="#metric">Know what your metric measures</a></li>
+    <li><a href="#holdout">Holdout and the slide</a></li>
+    <li><a href="#pitfalls">Common mistakes</a></li>
+    <li><a href="#practice">Practice: new cases</a></li>
+    <li><a href="#checklist">Pocket checklist</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">Day 2 · 02 · Inference Optimization · Study guide</div>
+  <h1>The Margin Call: how to make an AI workload cheap and fast without breaking it</h1>
+  <p class="lead">This guide assumes you know nothing about the topic. It walks you through the notebook in order and tells you what to do at each step. It also explains <em>why</em> each step works, so you can reason the same way on the next client workload you see.</p>
+  <p>Files: <code>Inference_Optimization.ipynb</code> (run this) · <code>Inference_Optimization.py</code> (same code as a script). Your machine is already set up: <code>.venv</code> and <code>.env</code> exist at the repo root.</p>
+</header>
+
+<!-- ============================================================ -->
+<h2 id="story">1. The story in 60 seconds</h2>
+<p>Your firm sold a contract-review service to a private-equity client. An AI agent called <strong>ClauseScan v0</strong> reads each supplier contract and reports five facts. There are <strong>248,000 contracts</strong> to review. The client signed three promises:</p>
+<table>
+  <tr><th>Promise (SLA)</th><th>Target</th><th>What it means in plain words</th></tr>
+  <tr><td>Accuracy</td><td>≥ 90%</td><td>At least 27 of the 30 checked answers (6 contracts × 5 fields) must be right.</td></tr>
+  <tr><td>Speed</td><td>p50 ≤ 5 s</td><td>The typical (median) contract must finish in 5 seconds or less.</td></tr>
+  <tr><td>Cost</td><td>≤ $0.02 / contract</td><td>The API bill per contract must stay small, because the firm only bills $0.75 per contract.</td></tr>
+</table>
+<p>v0 is <strong>accurate</strong>, but it is <strong>slow and expensive</strong>. Your job is to make it fast and cheap <em>while keeping it accurate</em>, prove the gain with measurements, and turn the numbers into a slide for the client.</p>
+<div class="callout accent"><strong>The single most important idea</strong>Accuracy is a <em>gate</em>, not a score you trade off. If accuracy drops below 90%, your score is zero, however fast or cheap you got. On real engagements, a cheap wrong answer moves cost off your bill and onto the client's legal risk.</div>
+
+<!-- ============================================================ -->
+<h2 id="basics">2. Basics you need first</h2>
+
+<h3>What is a "token"?</h3>
+<p>Models read and write text in small chunks called <strong>tokens</strong>. A rough rule: <strong>1 token ≈ 4 characters of English</strong>. You pay per token, and there are two kinds:</p>
+<ul>
+  <li><strong>Input tokens</strong>: everything you send (instructions, documents, earlier conversation).</li>
+  <li><strong>Output tokens</strong>: everything the model writes back. These cost <strong>5× more</strong> than input tokens, and they are also <em>slow</em>, because the model writes them one at a time.</li>
+</ul>
+
+<h3>The price list used in the lab</h3>
+<table>
+  <tr><th>Model</th><th>Role</th><th>Input $/million tokens</th><th>Output $/million tokens</th></tr>
+  <tr><td>Haiku</td><td>Small, fast, cheap: routine work</td><td class="num">$1</td><td class="num">$5</td></tr>
+  <tr><td>Sonnet</td><td>Middle: solid default</td><td class="num">$3</td><td class="num">$15</td></tr>
+  <tr><td>Opus</td><td>Biggest, slowest, most capable: hard judgment calls</td><td class="num">$5</td><td class="num">$25</td></tr>
+</table>
+<p>Two modifiers matter:</p>
+<ul>
+  <li><strong>Prompt caching</strong>: writing text to the cache costs <strong>1.25×</strong> the input price once. Reading it back later costs <strong>0.1×</strong>, a 90% discount.</li>
+  <li><strong>Batch API</strong>: if you can wait (up to hours), every token costs <strong>50% less</strong>.</li>
+</ul>
+
+<h3>The four measurements</h3>
+<table>
+  <tr><th>Metric</th><th>Plain meaning</th><th>Who cares</th></tr>
+  <tr><td><strong>TTFT</strong>, Time To First Token</td><td>How long until the first word appears on screen</td><td>The user (it is how fast the tool feels)</td></tr>
+  <tr><td><strong>TTC</strong>, Time To Completion</td><td>How long until the whole answer is done</td><td>The pipeline, the SLA</td></tr>
+  <tr><td><strong>OTPS</strong>, Output Tokens Per Second</td><td>How fast the model writes once it has started</td><td>Capacity planning</td></tr>
+  <tr><td><strong>$/contract</strong></td><td>Full cost per unit of work, <em>including</em> cache reads and writes</td><td>The CFO, your margin</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="mental">3. The mental model: two formulas</h2>
+<p>Almost every optimization decision comes from these two formulas. Learn them and you can reason about any AI workload.</p>
+
+<div class="grid2">
+<div class="card">
+<h3 style="margin-top:0">Cost of one call</h3>
+<pre><code>cost =  uncached_input × input_price
+      + cache_write    × input_price × 1.25
+      + cache_read     × input_price × 0.10
+      + output         × output_price</code></pre>
+<p>To cut cost, you can: send fewer tokens, use a cheaper model, cache repeated tokens, write fewer output tokens, or use Batch for 50% off.</p>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Time of one unit of work</h3>
+<pre><code>time ≈ Σ over calls made one after another
+         ( TTFT + output_tokens ÷ OTPS )</code></pre>
+<p>To cut time, you can: make fewer calls in a row, write fewer output tokens, use a faster model, or cache the long prefix (this lowers TTFT).</p>
+</div>
+</div>
+
+<div class="callout"><strong>The order of attack</strong>
+<div class="flow"><span><b>1</b> Delete</span>→<span><b>2</b> Shrink</span>→<span><b>3</b> Cheapen</span>→<span><b>4</b> Overlap</span>→<span><b>5</b> Defer</span></div>
+<b>Delete</b> calls you do not need. <b>Shrink</b> what is left (fewer output tokens). <b>Cheapen</b> it (a cheaper model, caching). <b>Overlap</b> independent work (parallelism). <b>Defer</b> work nobody is waiting for (Batch). Never optimize a call you should have deleted.</div>
+
+<!-- ============================================================ -->
+<h2 id="seven">4. The 7 questions to ask about any AI workload</h2>
+<p>This is the reusable part. When you see a new system (a chatbot, an agent, a document pipeline), ask these questions in this order. Each one maps to a lever in the lab.</p>
+<table>
+  <tr><th>#</th><th>Question</th><th>Symptom in v0</th><th>Lever</th></tr>
+  <tr><td>0</td><td class="q">What does it cost and how long does it take, measured?</td><td>Nobody knew</td><td>Instrument (Parts 1–2)</td></tr>
+  <tr><td>1</td><td class="q">Does every call need to exist?</td><td>A "briefing" call whose output only feeds the next call</td><td>Collapse round trips</td></tr>
+  <tr><td>2</td><td class="q">Which model does each piece of work deserve?</td><td>Opus for every contract, even boilerplate</td><td>Model routing</td></tr>
+  <tr><td>3</td><td class="q">What is sent again and again unchanged?</td><td>A ~6K-token playbook paid in full, twice per contract</td><td>Prompt caching</td></tr>
+  <tr><td>4</td><td class="q">What is generated that nobody reads?</td><td>"Explain step by step in detail, then JSON", with max_tokens 8000</td><td>Structured output, right-sized max_tokens, effort</td></tr>
+  <tr><td>5</td><td class="q">Who is waiting, and for what?</td><td>No streaming; everything priced as interactive</td><td>Streaming (people) / Batch (no one waiting)</td></tr>
+  <tr><td>6</td><td class="q">Which items are independent?</td><td>Contracts reviewed one after another</td><td>Parallelism, with the cache warmed first</td></tr>
+  <tr><td>✓</td><td class="q">Did accuracy hold, on data I did not tune on?</td><td>(the gate)</td><td>Eval + holdout set</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="walk">5. Step-by-step walkthrough of the notebook</h2>
+<p>Open <code>Inference_Optimization.ipynb</code> in VS Code, pick the <strong>Anthropic Basecamp (.venv)</strong> kernel, and run the cells in order with <kbd>Shift+Enter</kbd>. Do not use "Run All" the first time: you learn more by reading each output before you move on. Running everything costs about <strong>$2–4</strong>, mostly in the v0 baseline. That cost is intentional.</p>
+
+<ol class="steps">
+<li><strong>Part 0: Setup.</strong> Run the setup cell. Wait for the green <strong>✓ verified</strong> banner, then run the next cell. It prints the three model names (Haiku, Sonnet, Opus).
+<div class="callout"><strong>Why</strong>The key is read from <code>.env</code>, never typed into a cell. One day you will paste a notebook into a client repo, and a key in a cell would leak with it.</div></li>
+
+<li><strong>Part 1: The instrument panel.</strong> Run the three cells. You build:
+<ul>
+  <li><code>_stream_request</code>: sends a request with <em>streaming</em> on and records the moment the first token arrives (TTFT) and the moment the reply ends (TTC).</li>
+  <li><code>compute_otps</code>: output tokens ÷ (TTC − TTFT). The waiting time before the first token is not generation time, so it is excluded.</li>
+  <li><code>calculate_cost</code>: the <em>cache-aware</em> cost formula from section 3.</li>
+</ul>
+<p><strong>What to look at:</strong> the "2+2" test prints TTFT, TTC and a tiny cost. Note that TTFT is most of TTC here, because the answer is one word long.</p>
+<div class="callout warn"><strong>Thinking habit</strong>Most cost calculators online use only input × price + output × price. That is wrong for any cached workload and will misprice it badly. Always count all four token types.</div></li>
+
+<li><strong>Part 2: Compare the three models.</strong> Run the benchmark: the same question, 4 runs per model.
+<p><strong>What to look at:</strong> in the table, compare TTFT and $/1K calls. Haiku should be clearly cheaper and usually faster. Opus is the most expensive.</p>
+<p><strong>Lesson:</strong> model choice is the biggest single lever. The right design is usually a <em>portfolio</em>: cheap models for volume, expensive ones for hard cases, and a router that decides which is which.</p></li>
+
+<li><strong>Part 3: Meet v0 and measure the damage.</strong> Run the cells that load the contracts, gold labels, playbook and grader, then the v0 baseline (2–4 minutes; the slowness is part of the data).
+<p><strong>Write down these four numbers.</strong> Everything later is compared against them:</p>
+<table>
+  <tr><th>Baseline number</th><th>Where it appears</th><th>Your value</th></tr>
+  <tr><td>accuracy</td><td><code>accuracy ..%</code></td><td>______</td></tr>
+  <tr><td>p50 seconds per contract</td><td><code>p50 ..s/contract</code></td><td>______</td></tr>
+  <tr><td>$ per contract</td><td><code>$.../contract</code></td><td>______</td></tr>
+  <tr><td>SLA check</td><td><code>p50 ≤ 5s → FAIL</code> (expected)</td><td>______</td></tr>
+</table>
+<p><strong>Read the v0 code like a detective.</strong> In <code>clausescan_v0</code>, find each of the six problems yourself before reading the notebook's answer:</p>
+<details><summary>Show the six problems in v0</summary>
+<ol>
+  <li><strong>Opus for everything</strong>: the most expensive model on boilerplate.</li>
+  <li><strong>Playbook not cached</strong>: the same ~6K tokens billed at full price on every call, twice per contract.</li>
+  <li><strong>Two calls in a row</strong>: the "briefing" pass doubles the waiting time, and its output is billed again as input to call 2.</li>
+  <li><strong>Verbose output</strong>: "explain step by step in detail" produces hundreds of tokens of prose nobody reads, at 5× the input price.</li>
+  <li><strong>No streaming</strong>: the analyst stares at a blank screen for the whole TTC.</li>
+  <li><strong>Sequential</strong>: 6 contracts take 6× as long; 248,000 would take a very long time.</li>
+</ol>
+</details>
+<details><summary>Back-of-envelope: why v0 costs so much (estimate, not measured)</summary>
+<p>Using the price table and rough token counts (playbook ≈ 6,000 tokens, contract ≈ 400, briefing ≈ 1,500 output, final answer ≈ 800 output):</p>
+<pre><code>Call 1 (Opus): in  6,400 × $5/M  = $0.032    out 1,500 × $25/M = $0.0375
+Call 2 (Opus): in  7,900 × $5/M  = $0.040    out   800 × $25/M = $0.020
+                                         Total ≈ $0.13 per contract</code></pre>
+<p>That is about <strong>6× over the $0.02 SLA</strong>. Notice that the playbook alone (12,000 tokens over two calls) costs about $0.06: half the input bill pays for text that never changes. Your measured number will differ; the point is to be able to do this estimate on a napkin.</p>
+</details></li>
+
+<li><strong>Part 4, step zero: delete the round trip.</strong> Before touching any lever, notice that the briefing call has no reason to exist. One well-instructed call can read the contract and extract the fields directly. Every lever below works on that single remaining call.
+<div class="callout"><strong>Where you will see this again</strong>Agent tool calls (request → tool_use → run tool → result → response) and multi-step prompt chains have the same "round-trip tax". Each serial step costs network time + reading the input + writing the output. Keep a step only if it improves quality enough to justify its latency.</div></li>
+
+<li><strong>Lever 1: Prompt caching.</strong> Run the cell. It sends the same contract twice with the playbook marked <code>cache_control: ephemeral</code>.
+<p><strong>What to look at:</strong> the COLD line shows <code>cache_write ≈ 6000, cache_read = 0</code>. The WARM line shows <code>cache_write = 0, cache_read ≈ 6000</code> and a much lower cost.</p>
+<p><strong>The rules you must remember:</strong></p>
+<ul>
+  <li>Caching is a <strong>prefix match</strong>, in the order tools → system → messages. Change one byte and everything after it is no longer cached.</li>
+  <li>So put stable content <strong>first</strong> (playbook, tool definitions) and changing content <strong>last</strong> (the contract, timestamps, user question).</li>
+  <li>There is a <strong>minimum size</strong>: 4096 tokens on Opus/Haiku, 2048 on Sonnet. A shorter prefix is silently not cached. That is why the lab pads the playbook.</li>
+  <li>The cache lives about <strong>5 minutes</strong> and is <strong>per model</strong>. A Haiku cache does not help a Sonnet call.</li>
+  <li>Check <code>usage.cache_read_input_tokens</code>. Do not assume caching works; prove it.</li>
+</ul></li>
+
+<li><strong>Lever 2: Model routing.</strong> Run the triage cell. Haiku labels each contract ROUTINE or COMPLEX for a fraction of a cent.
+<p><strong>What to look at:</strong> which contracts were marked COMPLEX? C-105 (the amendment that deletes the cap) should be one. C-104 (uncapped indemnities) is likely another.</p>
+<p><strong>Notice the safety default</strong> in <code>triage()</code>: if the answer cannot be read, it returns <code>"COMPLEX"</code>. When a router is unsure, send the work <em>up</em> to the stronger model, never down.</p>
+<div class="callout warn"><strong>Trade-off to keep in mind</strong>Triage is itself an extra call made before the real one, so it adds about one second of latency to every contract. Routing saves money but costs a little speed. With a 5-second SLA, that second matters.</div></li>
+
+<li><strong>Lever 3: Structured output.</strong> Run the cell. The answer is forced into a JSON schema (<code>output_config.format</code>), with <code>max_tokens=1000</code> and <code>effort="low"</code> on Sonnet.
+<p><strong>What to look at:</strong> the output token count (around a hundred or two instead of thousands), the time, and the cost compared with the v0 line printed underneath.</p>
+<p><strong>Why it is more than a saving:</strong></p>
+<ul>
+  <li>The schema <em>is</em> the specification of the deliverable. The risk rule is written into the field descriptions, and QA can sign off on it.</li>
+  <li>It prevents type bugs. The grader runs <code>bool(f.get("auto_renewal"))</code>, and <code>bool("false")</code> is <code>True</code> in Python. A schema guarantees a real boolean.</li>
+  <li><code>effort</code> works only on Sonnet/Opus. It <strong>errors on Haiku</strong>, which is why the code skips it for Haiku.</li>
+</ul></li>
+
+<li><strong>Lever 4: Streaming.</strong> Run the cell and compare TTFT with TTC.
+<p><strong>Lesson:</strong> TTC is a cost and SLA number. <strong>TTFT is a user-experience number</strong>: an analyst who sees the answer appearing waits; one who sees a spinner switches to email. Streaming does not make the total faster, it makes the wait <em>feel</em> shorter and avoids HTTP timeouts on long answers.</p></li>
+
+<li><strong>Lever 5: Parallelism.</strong> Run the cell, which compares sequential vs 4 workers.
+<p><strong>What to look at:</strong> total wall-clock drops a lot, and accuracy stays the same.</p>
+<p><strong>The subtle rule: warm the cache first.</strong> A cache entry can only be read once the first response has started. If you fire 6 identical requests at the same moment, all 6 pay the cold write price. So send one, then fan out. <code>run_portfolio(warm_first=True)</code> does this for you.</p></li>
+
+<li><strong>Lever 6: Two-speed architecture (Batch API).</strong> Run the cell. It builds batch requests but does not submit them (<code>RUN_BATCH = False</code>). Read the two cost lines: the batch lane is half the price.
+<p><strong>Lesson:</strong> split the work by <em>who is waiting</em>. About 15% of contracts are reviewed live with an analyst (interactive lane, streamed, fast). The other 85% run overnight through Batch at 50% off. Same model, same prompt, half the price, because nobody was waiting for them anyway.</p>
+<div class="callout"><strong>Note</strong>If you are on Amazon Bedrock or a company gateway, the Batch API is not available. The notebook prints a warning and the cost lesson still applies.</div></li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="sprint">6. The sprint (Part 5): what to change, step by step</h2>
+<p>Your steering wheel is the <code>CONFIG</code> dictionary. The method: <strong>change one thing, run the scorecard cell, write down the leaderboard line, then change the next thing.</strong> Changing one thing at a time tells you which lever produced which gain. That is the evidence you will need in front of a client.</p>
+
+<p>The score formula:</p>
+<pre><code>if accuracy &lt; 90%:  SCORE = 0
+else:               SCORE = 50 × (baseline_$ / your_$) + 50 × (baseline_p50 / your_p50)</code></pre>
+<p>v0 scores 100 by definition. Cut cost 4× and latency 2× and you get 50×4 + 50×2 = 300.</p>
+
+<h3>Run 1: start with v0 (to check the harness)</h3>
+<p>Run the scorecard with <code>CONFIG</code> unchanged. You should get about 100. Skip this run if you want to save money, since it repeats the baseline.</p>
+
+<h3>Run 2: delete the round trip and discipline the output</h3>
+<pre><code>"structured_single_pass": True,
+"max_tokens": 1000,</code></pre>
+<p><strong>Expect:</strong> one call instead of two, very few output tokens, a large drop in both time and cost. This is usually the biggest single jump. Still on Opus.</p>
+
+<h3>Run 3: cache the playbook</h3>
+<pre><code>"cache_playbook": True,</code></pre>
+<p><strong>Run it twice in a row.</strong> The first run pays the cache write. The second run, inside 5 minutes, shows the true warm-cache economics. On a 6-contract sample, one cold write is a large share of the total, which is why the first run can look disappointing.</p>
+
+<h3>Run 4: change the model</h3>
+<pre><code>"triage_routing": True,
+"routine_model": MODEL_HAIKU,
+"complex_model": MODEL_SONNET,</code></pre>
+<p><strong>Expect:</strong> cost drops further. Check accuracy carefully: if it falls below 90%, move <code>complex_model</code> back up, or try Sonnet for both (<code>triage_routing: False, routine_model: MODEL_SONNET</code>) and compare.</p>
+<div class="callout warn"><strong>Think before you accept the result</strong><ul style="margin:4px 0">
+<li>Triage adds a serial call, which can <em>raise</em> p50. Compare the p50 of Run 4 with a no-triage Sonnet run.</li>
+<li>Routing to two models means <strong>two caches</strong> to write (one per model). On a small sample, that extra write eats part of the saving.</li></ul>
+The best configuration is the one the numbers support, not the one that sounds most sophisticated.</div>
+
+<h3>Run 5: parallelism</h3>
+<pre><code>"parallel_workers": 4,</code></pre>
+<p><strong>Expect:</strong> much shorter batch wall-clock, but <strong>little change to the score</strong>. Section 8 explains why.</p>
+
+<h3>Run 6: optional tuning</h3>
+<pre><code>"effort": "low",   # only applied to Sonnet/Opus</code></pre>
+
+<h3>A sensible final CONFIG to aim for</h3>
+<pre><code>CONFIG = {
+    "triage_routing": True,
+    "routine_model": MODEL_HAIKU,
+    "complex_model": MODEL_SONNET,
+    "cache_playbook": True,
+    "structured_single_pass": True,
+    "max_tokens": 1000,
+    "effort": None,          # try "low" and compare
+    "parallel_workers": 4,
+}</code></pre>
+<p>Treat this as a starting point, not the answer. Your measurements decide.</p>
+
+<h3>Going further: ideas outside CONFIG</h3>
+<details><summary>Idea A: let code compute what code can compute (risk_tier)</summary>
+<p>The <code>risk_tier</code> is a fixed rule over two other fields: HIGH = change-of-control AND no cap; MEDIUM = exactly one; LOW = neither. A model can apply that rule wrongly; Python cannot. Compute it in code:</p>
+<pre><code>def clausescan_v2(contract):
+    out = clausescan_v1(contract)
+    f = out["fields"] or {}
+    coc = bool(f.get("change_of_control"))
+    no_cap = _normalize_cap(f.get("liability_cap_usd")) is None
+    f["risk_tier"] = "HIGH" if (coc and no_cap) else ("MEDIUM" if (coc or no_cap) else "LOW")
+    out["fields"] = f
+    return out
+
+my_report = run_scorecard(clausescan_v2, label="clausescan_v2")</code></pre>
+<p><strong>General principle:</strong> use the model for judgment (reading legal text) and code for rules (arithmetic, lookups, deterministic logic). It is cheaper, faster and auditable. This is allowed: the pipeline still reads every contract to get the two inputs.</p>
+</details>
+<details><summary>Idea B: replace the Haiku triage call with a rule in code</summary>
+<p>A keyword check (for example "AMENDMENT", "uncapped", "indemn") costs zero seconds and zero dollars. <strong>Risk:</strong> it is easy to overfit to the 6 sample contracts. If you try it, keep the safe default (unclear → COMPLEX) and trust only the holdout result.</p>
+</details>
+<details><summary>Idea C: pre-warm the cache at session start</summary>
+<p>Send one tiny request with the cached system prompt before the analyst starts working, so that even the first real contract reads from the cache. For routed pipelines, warm <em>each</em> model you route to.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="traps">7. Accuracy traps hidden in the data</h2>
+<p>When accuracy drops after you switch to a cheaper model, these are the contracts to inspect. Each trap tests one rule from the playbook. Learning to spot them is the same skill as writing good eval cases.</p>
+<table>
+  <tr><th>Contract</th><th>The trap</th><th>Correct reading</th></tr>
+  <tr><td>C-101 NorthWind</td><td>Assignment "without consent… upon written notice"</td><td>Notice is not consent → change_of_control <strong>false</strong></td></tr>
+  <tr><td>C-102 Apex</td><td>Insurance of $2,000,000 appears near the cap</td><td>Insurance is not a liability cap → cap <strong>100000</strong>; no auto-renewal</td></tr>
+  <tr><td>C-103 Cobalt</td><td>"$500K or fees, whichever is greater… never above $500K"</td><td>Effective ceiling → <strong>500000</strong>; consent needed → MEDIUM</td></tr>
+  <tr><td>C-104 Ironclad</td><td>No consent clause, but a termination right on change of control; renewal "by mutual agreement"</td><td>Termination right counts → CoC <strong>true</strong>; no cap → <strong>null</strong>; not auto-renewal → <strong>HIGH</strong></td></tr>
+  <tr><td>C-105 Helios</td><td>Section 4 says $1M, but Amendment No. 2 at the bottom deletes it</td><td>The amendment wins → cap <strong>null</strong> → <strong>HIGH</strong></td></tr>
+  <tr><td>C-106 Brightline</td><td>"No cap" is hidden inside the <em>Warranties</em> section</td><td>cap <strong>null</strong>; free assignment → <strong>MEDIUM</strong></td></tr>
+</table>
+<div class="callout"><strong>Why one mistake costs two points</strong><code>risk_tier</code> depends on <code>change_of_control</code> and the cap. Get C-105's cap wrong and the risk tier is wrong too: 2 of 30 checks lost in one go. With a 27/30 gate, you can afford only three misses, so two contracts with linked errors can sink you. Idea A above makes the tier consistent with the fields, but it cannot fix a wrong field.</div>
+
+<!-- ============================================================ -->
+<h2 id="metric">8. Know exactly what your metric measures</h2>
+<p>This is a senior-level habit. Read <code>run_portfolio</code> and the score formula, then ask what each lever actually moves:</p>
+<table>
+  <tr><th>Lever</th><th>Moves $/contract?</th><th>Moves p50 (score)?</th><th>Moves UX / wall-clock?</th></tr>
+  <tr><td>Delete round trip</td><td><span class="tag">yes, a lot</span></td><td><span class="tag">yes, a lot</span></td><td>yes</td></tr>
+  <tr><td>Structured output + max_tokens</td><td><span class="tag">yes</span></td><td><span class="tag">yes</span></td><td>yes</td></tr>
+  <tr><td>Caching</td><td><span class="tag">yes</span> (when warm)</td><td><span class="tag mid">a little</span> (lower TTFT)</td><td>yes</td></tr>
+  <tr><td>Routing to Haiku</td><td><span class="tag">yes</span></td><td><span class="tag mid">mixed</span> (faster model, but an extra triage call)</td><td>mixed</td></tr>
+  <tr><td>Streaming</td><td><span class="tag bad">no</span></td><td><span class="tag bad">no</span> (the sprint uses non-streamed calls; TTC is unchanged)</td><td>yes, TTFT</td></tr>
+  <tr><td>Parallelism</td><td><span class="tag bad">no</span></td><td><span class="tag bad">no</span> (p50 is per contract)</td><td>yes, batch wall-clock</td></tr>
+  <tr><td>Batch API</td><td>not in the sprint score; yes in the Part 6 slide</td><td><span class="tag bad">slower</span> by design</td><td>n/a (nobody is waiting)</td></tr>
+</table>
+<div class="callout accent"><strong>Transferable lesson</strong>Streaming and parallelism are real improvements for users, but they do not change this score. Before you optimize, check which number the client (or the score) actually measures: latency per item, throughput, perceived speed, or cost. They are different, and the levers that move them are different.</div>
+
+<!-- ============================================================ -->
+<h2 id="holdout">9. Holdout and the steering-committee slide (Part 6)</h2>
+<ol class="steps">
+<li><strong>Freeze your CONFIG first.</strong> Then set <code>RUN_HOLDOUT = True</code> and run the cell <strong>once</strong>. These are two contracts your pipeline has never seen (C-201 Ontario, C-202 Singapore).
+<p>Holdout traps: C-201 has an IP carve-out <em>outside</em> the $75K cap (the cap is still 75000) and notice-only assignment (CoC false). C-202 mentions S$ in pricing, but the cap is US$2,000,000, and assignment needs consent (MEDIUM).</p>
+<div class="callout bad"><strong>The rule</strong>Do not tune against the holdout. If you change CONFIG after seeing holdout results and rerun, the holdout is no longer a test. In client language, that is overfitting, and an auditor would call it a finding.</div></li>
+<li><strong>Run the slide cell.</strong> It turns your lab numbers into estate-level economics, and it states its assumptions: 248,000 contracts, production contracts ~8× longer, 15% interactive / 85% batch, $0.75 fee.
+<p><strong>What to read:</strong> estate COGS before vs after, and the engagement margin. That is the line a partner presents.</p></li>
+<li><strong>Post your leaderboard line</strong> (printed after <code>📋 leaderboard line →</code>) in the session chat.</li>
+</ol>
+<div class="callout"><strong>Why assumptions are printed</strong>A benefits case without stated assumptions is the first thing an audit committee rejects. Every number on the slide can be traced to a measurement or a named assumption.</div>
+
+<!-- ============================================================ -->
+<h2 id="pitfalls">10. Common mistakes</h2>
+<table>
+  <tr><th>Mistake</th><th>Why it hurts</th><th>Fix</th></tr>
+  <tr><td>Judging caching from one cold run</td><td>The first call pays 1.25×; it looks more expensive</td><td>Run twice within 5 minutes; read <code>cache_read_input_tokens</code></td></tr>
+  <tr><td>Putting volatile text before the cached block</td><td>The prefix changes every call, so nothing is ever cached</td><td>Stable first, volatile last</td></tr>
+  <tr><td>Prompt shorter than the cache minimum</td><td>Silently not cached</td><td>Check model minimums (2048 / 4096 tokens)</td></tr>
+  <tr><td><code>max_tokens</code> too small</td><td>JSON is cut off, the parse fails, accuracy collapses</td><td>Size to the artifact with headroom (~1000 here)</td></tr>
+  <tr><td><code>effort</code> on Haiku</td><td>API error</td><td>Only on Sonnet/Opus</td></tr>
+  <tr><td>Firing all parallel requests at once</td><td>Every request pays the cold cache price</td><td>Warm with one request, then fan out</td></tr>
+  <tr><td>Parallelism beyond your rate limit</td><td>429 errors and retries waste time</td><td>Size workers to your tier</td></tr>
+  <tr><td>Celebrating speed before checking accuracy</td><td>Score zero, client risk</td><td>Accuracy gate first, then the holdout</td></tr>
+  <tr><td>Changing several levers at once</td><td>You cannot tell which one helped</td><td>One change per run; log every leaderboard line</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="practice">11. Practice: apply the 7 questions to new cases</h2>
+<p>Try each one yourself before opening the answer.</p>
+
+<details><summary>Case 1: A customer-support chatbot. Every message sends a 10,000-token FAQ + policy document, then the conversation. It runs on Opus. Replies are long and friendly. Users complain it feels slow.</summary>
+<ul>
+  <li><strong>Q3 (repeated):</strong> the 10K FAQ is a perfect cache candidate. Put it first in the system prompt with <code>cache_control</code>; the conversation comes after it.</li>
+  <li><strong>Q2 (model):</strong> most FAQ questions are routine: Haiku or Sonnet, escalating hard ones.</li>
+  <li><strong>Q4 (output):</strong> ask for concise replies; right-size max_tokens.</li>
+  <li><strong>Q5 (who waits):</strong> a person is waiting, so stream. "Feels slow" is a TTFT problem, and caching also lowers TTFT.</li>
+  <li><strong>Gate:</strong> build a small eval of real questions before switching models.</li>
+</ul>
+</details>
+
+<details><summary>Case 2: Every night, a company summarizes 1 million support tickets for next-morning dashboards. It uses Sonnet with synchronous, sequential calls.</summary>
+<ul>
+  <li><strong>Q5 (who waits):</strong> nobody, before morning. This is the Batch API case: 50% off.</li>
+  <li><strong>Q6 (independent):</strong> tickets are independent; Batch handles the concurrency for you.</li>
+  <li><strong>Q2 (model):</strong> summaries of short tickets are often fine on Haiku. Test with an eval.</li>
+  <li><strong>Q4 (output):</strong> a structured schema (category, sentiment, one-line summary) instead of prose, since dashboards need fields.</li>
+  <li>Streaming does <em>not</em> help here: no human is watching.</li>
+</ul>
+</details>
+
+<details><summary>Case 3: An agent answers questions by calling 4 tools one after another (search → fetch → summarize → format). Each step is a separate model call. Typical answer time: 25 seconds.</summary>
+<ul>
+  <li><strong>Q1 (delete):</strong> is "format" a model call? It could be code. Could "summarize" and the final answer be one call?</li>
+  <li><strong>Q6 (independent):</strong> if search returns 3 documents, fetch them in parallel, not one by one.</li>
+  <li><strong>Q3 (repeated):</strong> tool definitions and the system prompt are identical on every turn, so cache them.</li>
+  <li><strong>Q5:</strong> stream the final answer so the user sees progress.</li>
+  <li><strong>Q2:</strong> a small model for the search-query rewrite, a stronger one for the final synthesis.</li>
+</ul>
+</details>
+
+<details><summary>Case 4: Someone proposes "use Haiku for everything, it's 3× cheaper". What do you ask?</summary>
+<p>"What is accuracy on our eval set with Haiku, and on a holdout?" A cost saving is only real if the accuracy gate holds. Then ask which <em>slices</em> fail (like C-105's amendment). Often the answer is routing: Haiku for the routine majority, a stronger model for the hard minority.</p>
+</details>
+
+<!-- ============================================================ -->
+<h2 id="checklist">12. Pocket checklist</h2>
+<div class="card">
+<ol>
+  <li><strong>Measure first:</strong> TTFT, TTC, OTPS, and cache-aware $/unit. No baseline, no benefits case.</li>
+  <li><strong>Delete</strong> calls that do not earn their latency (round trips, briefings, formatting by model).</li>
+  <li><strong>Route</strong>: cheap model for volume, strong model for judgment; when unsure, route up.</li>
+  <li><strong>Cache</strong> the frozen prefix; stable first, volatile last; check the minimum size; verify with <code>cache_read_input_tokens</code>.</li>
+  <li><strong>Discipline output</strong>: a schema as the deliverable, right-sized <code>max_tokens</code>, <code>effort</code> where supported.</li>
+  <li><strong>Use code for rules</strong> and the model for judgment.</li>
+  <li><strong>Stream</strong> when a person waits; <strong>Batch</strong> when nobody does.</li>
+  <li><strong>Parallelize</strong> independent work: warm the cache first, stay within rate limits.</li>
+  <li><strong>Know your metric</strong>: per-item latency, throughput, perceived speed, or cost.</li>
+  <li><strong>Gate on accuracy</strong>, confirm on a holdout, and present with stated assumptions.</li>
+</ol>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="glossary">13. Glossary</h2>
+<table>
+  <tr><th>Term</th><th>Meaning</th></tr>
+  <tr><td>Token</td><td>A chunk of text (~4 characters) that the model reads or writes; the unit of billing.</td></tr>
+  <tr><td>SLA</td><td>Service Level Agreement: the measurable promises made to the client.</td></tr>
+  <tr><td>p50 / median</td><td>The middle value: half the contracts are faster, half are slower.</td></tr>
+  <tr><td>COGS</td><td>Cost of goods sold: here, the API bill to deliver the service.</td></tr>
+  <tr><td>Prompt caching</td><td>The API stores a processed prompt prefix so repeated calls read it at 10% of the price and start faster.</td></tr>
+  <tr><td>Prefix</td><td>The beginning of the request (tools → system → messages). Caching matches from the start.</td></tr>
+  <tr><td>TTL</td><td>Time to live: how long a cache entry lasts (5 minutes by default).</td></tr>
+  <tr><td>Structured output</td><td>Forcing the reply to match a JSON schema (<code>output_config.format</code>).</td></tr>
+  <tr><td>Effort</td><td>A setting on Sonnet/Opus that trades depth of reasoning for fewer tokens.</td></tr>
+  <tr><td>Streaming</td><td>Receiving the reply token by token as it is written.</td></tr>
+  <tr><td>Batch API</td><td>Submit many requests to be processed asynchronously (usually within an hour, up to 24 h) at 50% off.</td></tr>
+  <tr><td>Routing / triage</td><td>Deciding which model handles each item, often with a cheap classifier call.</td></tr>
+  <tr><td>Holdout set</td><td>Test data you never tune on; it shows whether your gains generalize.</td></tr>
+  <tr><td>Overfitting</td><td>A solution that works on the sample but not on new data.</td></tr>
+</table>
+
+<footer>
+Study guide for <code>day2/02_inference-optimization</code>. Cost figures in the back-of-envelope box are estimates from the lab's price table and approximate token counts, not measured results. Replace them with your own baseline numbers. Verify prices on the official pricing page before quoting them in a deliverable.
+</footer>
+</main>
+</div>
+</body>
+</html>
